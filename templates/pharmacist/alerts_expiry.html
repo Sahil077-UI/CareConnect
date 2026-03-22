@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expiry Alerts | CareConnect Pharmacy</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/alerts_expiry.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                                {% if alerts %}
+                                <span class="nav-badge danger">{{ alerts|length }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if alerts %}
+                        <span class="notification-badge">{{ alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Expiry Alerts</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Expiry Alerts</h1>
+                        <p>Monitor and manage medicines nearing expiry dates</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#bulkDisposeModal">
+                            <i class="fas fa-trash-alt"></i> Bulk Dispose
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                {% set expired_count = alerts|selectattr('alert_level', 'equalto', 'EXPIRED')|list|length %}
+                {% set critical_count = alerts|selectattr('alert_level', 'equalto', '7_DAYS')|list|length %}
+                {% set warning_count = alerts|selectattr('alert_level', 'in', ['15_DAYS', '30_DAYS'])|list|length %}
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-calendar-times"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Alerts</span>
+                            <span class="stat-value">{{ alerts|length }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-line"></i> All alerts
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon expired">
+                            <i class="fas fa-skull-crossbones"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Expired</span>
+                            <span class="stat-value">{{ expired_count }}</span>
+                            <span class="stat-trend danger">
+                                <i class="fas fa-exclamation-circle"></i> Immediate action
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon critical">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Critical (7 Days)</span>
+                            <span class="stat-value">{{ critical_count }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-clock"></i> Urgent
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon warning">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Warning (15-30 Days)</span>
+                            <span class="stat-value">{{ warning_count }}</span>
+                            <span class="stat-trend info">
+                                <i class="fas fa-calendar"></i> Plan ahead
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Alerts</h3>
+                    </div>
+                    
+                    <div class="filter-body">
+                        <div class="filter-chips">
+                            <button class="filter-chip active" data-filter="all">
+                                <i class="fas fa-list-ul"></i> All
+                                <span class="chip-badge">{{ alerts|length }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="expired">
+                                <i class="fas fa-skull-crossbones"></i> Expired
+                                <span class="chip-badge danger">{{ expired_count }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="critical">
+                                <i class="fas fa-exclamation-triangle"></i> Critical (7 Days)
+                                <span class="chip-badge warning">{{ critical_count }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="warning">
+                                <i class="fas fa-clock"></i> Warning (15-30 Days)
+                                <span class="chip-badge info">{{ warning_count }}</span>
+                            </button>
+                        </div>
+
+                        <div class="filter-controls">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="searchAlerts" placeholder="Search medicines or batch numbers...">
+                            </div>
+                            <div class="select-box">
+                                <select id="sortFilter">
+                                    <option value="days">Sort by Days Left</option>
+                                    <option value="name">Sort by Name</option>
+                                    <option value="expiry">Sort by Expiry Date</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Expiry Timeline -->
+                <div class="timeline-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-calendar-alt"></i> Expiry Timeline (Next 60 Days)</h3>
+                    </div>
+                    <div class="timeline-container">
+                        {% for alert in alerts|sort(attribute='days_to_expiry') if alert.days_to_expiry <= 60 %}
+                        <div class="timeline-item timeline-{{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }}">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <div class="timeline-header">
+                                    <span class="medicine-name">{{ alert.medicine_name }}</span>
+                                    {% if alert.batch_number %}
+                                    <span class="batch-badge">Batch: {{ alert.batch_number }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="timeline-details">
+                                    <span class="expiry-date">{{ alert.expiry_date.strftime('%d %b %Y') }}</span>
+                                    <span class="days-badge days-{{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }}">
+                                        {% if alert.days_to_expiry > 0 %}
+                                            {{ alert.days_to_expiry }} days left
+                                        {% else %}
+                                            Expired {{ -alert.days_to_expiry }} days ago
+                                        {% endif %}
+                                    </span>
+                                    <span class="quantity">{{ alert.quantity }} units</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Alerts Container -->
+                <div class="alerts-container">
+                    {% if alerts %}
+                        {% for alert in alerts %}
+                        <div class="alert-card alert-{{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }} {% if alert.alert_level in ['EXPIRED', '7_DAYS'] %}pulse{% endif %}"
+                             data-level="{{ alert.alert_level }}"
+                             data-name="{{ alert.medicine_name|lower }}"
+                             data-batch="{{ alert.batch_number|lower if alert.batch_number else '' }}">
+                            
+                            <div class="alert-card-header">
+                                <div class="alert-header-left">
+                                    <div class="alert-icon {{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }}">
+                                        {% if alert.alert_level == 'EXPIRED' %}
+                                        <i class="fas fa-skull-crossbones"></i>
+                                        {% elif alert.alert_level == '7_DAYS' %}
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        {% elif alert.alert_level == '15_DAYS' %}
+                                        <i class="fas fa-exclamation-circle"></i>
+                                        {% else %}
+                                        <i class="fas fa-info-circle"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="alert-info">
+                                        <h3>{{ alert.medicine_name }}</h3>
+                                        <div class="alert-meta">
+                                            {% if alert.batch_number %}
+                                            <span class="batch-info">
+                                                <i class="fas fa-layer-group"></i> Batch: {{ alert.batch_number }}
+                                            </span>
+                                            {% endif %}
+                                            <span class="stock-info">
+                                                <i class="fas fa-boxes"></i> {{ alert.quantity }} units
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert-header-right">
+                                    <span class="priority-badge priority-{{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }}">
+                                        {% if alert.alert_level == 'EXPIRED' %}
+                                            EXPIRED
+                                        {% elif alert.alert_level == '7_DAYS' %}
+                                            CRITICAL (7 DAYS)
+                                        {% elif alert.alert_level == '15_DAYS' %}
+                                            WARNING (15 DAYS)
+                                        {% else %}
+                                            ALERT (30 DAYS)
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="alert-card-body">
+                                <div class="expiry-info">
+                                    <div class="expiry-days">
+                                        <span class="days-count days-{{ 'expired' if alert.alert_level == 'EXPIRED' else 'critical' if alert.alert_level == '7_DAYS' else 'warning' if alert.alert_level == '15_DAYS' else 'info' }}">
+                                            {% if alert.days_to_expiry > 0 %}
+                                                {{ alert.days_to_expiry }}
+                                            {% else %}
+                                                0
+                                            {% endif %}
+                                        </span>
+                                        <span class="days-label">Days Left</span>
+                                    </div>
+                                    <div class="expiry-date-display">
+                                        <span class="date-label">Expiry Date</span>
+                                        <span class="date-value">{{ alert.expiry_date.strftime('%d %b %Y') }}</span>
+                                    </div>
+                                </div>
+
+                                <!-- Countdown Bar -->
+                                <div class="countdown-container">
+                                    <div class="countdown-bar">
+                                        {% if alert.days_to_expiry is defined %}
+                                            {% if alert.days_to_expiry <= 0 %}
+                                                <div class="countdown-fill fill-expired" style="width: 100%"></div>
+                                            {% elif alert.days_to_expiry <= 7 %}
+                                                <div class="countdown-fill fill-critical" style="width: {{ (alert.days_to_expiry / 7) * 100 }}%"></div>
+                                            {% elif alert.days_to_expiry <= 15 %}
+                                                <div class="countdown-fill fill-warning" style="width: {{ (alert.days_to_expiry / 15) * 100 }}%"></div>
+                                            {% else %}
+                                                <div class="countdown-fill fill-info" style="width: {{ (alert.days_to_expiry / 30) * 100 if alert.days_to_expiry <= 30 else 100 }}%"></div>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <!-- Value Information -->
+                                <div class="value-info">
+                                    <i class="fas fa-rupee-sign"></i>
+                                    <span>Stock Value: ₹{{ "%.2f"|format(alert.quantity * (alert.price or 0)) }}</span>
+                                    <small>(₹{{ "%.2f"|format(alert.price or 0) }}/unit)</small>
+                                </div>
+                            </div>
+
+                            <div class="alert-card-footer">
+                                <div class="action-buttons">
+                                    {% if alert.alert_level == 'EXPIRED' %}
+                                    <button class="btn-danger" data-bs-toggle="modal" data-bs-target="#disposeModal{{ loop.index }}">
+                                        <i class="fas fa-trash"></i> Dispose Stock
+                                    </button>
+                                    {% else %}
+                                    <button class="btn-warning" data-bs-toggle="modal" data-bs-target="#markModal{{ loop.index }}">
+                                        <i class="fas fa-tag"></i> Mark for Sale
+                                    </button>
+                                    {% endif %}
+                                    <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                                        <i class="fas fa-edit"></i> Update
+                                    </a>
+                                    <button class="btn-icon" onclick="printExpiryLabel('{{ alert.medicine_name }}', '{{ alert.batch_number or '' }}')" title="Print Label">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                </div>
+                                <div class="quick-actions">
+                                    <button class="btn-icon small" onclick="moveToFront('{{ alert.medicine_name }}')" title="Move to Front (FIFO)">
+                                        <i class="fas fa-forward"></i>
+                                    </button>
+                                    <button class="btn-icon small" onclick="createDiscount('{{ alert.medicine_name }}')" title="Apply Discount">
+                                        <i class="fas fa-percentage"></i>
+                                    </button>
+                                    <button class="btn-icon small" onclick="notifyDoctor('{{ alert.medicine_name }}')" title="Notify Doctor">
+                                        <i class="fas fa-bell"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dispose Modal for expired medicines -->
+                        {% if alert.alert_level == 'EXPIRED' %}
+                        <div class="modal fade" id="disposeModal{{ loop.index }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title"><i class="fas fa-trash"></i> Dispose Expired Stock</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form action="{{ url_for('pharmacist.resolve_alert_route', alert_id=0, alert_type='expiry') }}" method="POST">
+                                        <div class="modal-body">
+                                            <div class="alert alert-danger">
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                                <strong>Warning:</strong> Disposing {{ alert.quantity }} units of {{ alert.medicine_name }}
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label class="required">Disposal Reason</label>
+                                                <select class="form-control" name="disposal_reason" required>
+                                                    <option value="expired">Expired Stock</option>
+                                                    <option value="damaged">Damaged Goods</option>
+                                                    <option value="recalled">Product Recall</option>
+                                                    <option value="other">Other Reason</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label class="required">Disposal Method</label>
+                                                <select class="form-control" name="disposal_method" required>
+                                                    <option value="incineration">Incineration</option>
+                                                    <option value="return_supplier">Return to Supplier</option>
+                                                    <option value="pharma_waste">Pharmaceutical Waste</option>
+                                                    <option value="other">Other Method</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label>Disposal Notes</label>
+                                                <textarea class="form-control" name="disposal_notes" rows="3" 
+                                                          placeholder="Add disposal details..."></textarea>
+                                            </div>
+
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="generate_report" checked>
+                                                <label class="form-check-label">Generate disposal report for audit</label>
+                                            </div>
+
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle"></i>
+                                                <small>This will remove the stock from inventory and generate a disposal record.</small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn-danger">Confirm Disposal</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Mark for Sale Modal -->
+                        {% if alert.alert_level != 'EXPIRED' %}
+                        <div class="modal fade" id="markModal{{ loop.index }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title"><i class="fas fa-tag"></i> Mark for Priority Sale</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="alert alert-warning">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            <strong>Priority Sale:</strong> {{ alert.medicine_name }} expires in {{ alert.days_to_expiry }} days
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Discount Percentage</label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control" id="discountPercent{{ loop.index }}" value="10" min="0" max="50">
+                                                <span class="input-group-text">%</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label>Priority Actions</label>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" checked>
+                                                <label class="form-check-label">Move to front shelf (FIFO)</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" checked>
+                                                <label class="form-check-label">Add "Use First" label</label>
+                                            </div>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox">
+                                                <label class="form-check-label">Notify doctors about availability</label>
+                                            </div>
+                                        </div>
+
+                                        <div class="alert alert-success">
+                                            <i class="fas fa-lightbulb"></i>
+                                            <small>Consider offering this to regular patients or using in ongoing treatments.</small>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="button" class="btn-warning" onclick="applyPrioritySale('{{ alert.medicine_name }}', {{ loop.index }})">
+                                            Apply Priority Sale
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <!-- Empty State -->
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                            <h3>No Expiry Alerts</h3>
+                            <p>No medicines are expiring in the next 30 days. Excellent inventory management!</p>
+                            <div class="empty-actions">
+                                <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-primary">
+                                    <i class="fas fa-boxes"></i> View Inventory
+                                </a>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Summary Footer -->
+                {% if alerts %}
+                <div class="summary-footer">
+                    <div class="summary-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Showing {{ alerts|length }} alert(s) • </span>
+                        {% set total_value = 0 %}
+                        {% for alert in alerts %}
+                            {% set total_value = total_value + (alert.quantity * (alert.price or 0)) %}
+                        {% endfor %}
+                        <span class="highlight">Total at risk: ₹{{ "%.2f"|format(total_value) }}</span>
+                    </div>
+                    <div class="summary-actions">
+                        <button class="btn-outline" onclick="printExpiryReport()">
+                            <i class="fas fa-print"></i> Print Report
+                        </button>
+                        <button class="btn-primary" onclick="generateExpiryPlan()">
+                            <i class="fas fa-clipboard-list"></i> Generate Action Plan
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Bulk Dispose Modal -->
+    <div class="modal fade" id="bulkDisposeModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-trash-alt"></i> Bulk Dispose Expired Stock</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        This will dispose ALL expired medicines. Are you sure?
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Medicine</th>
+                                    <th>Quantity</th>
+                                    <th>Expiry Date</th>
+                                    <th>Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for alert in alerts if alert.alert_level == 'EXPIRED' %}
+                                <tr>
+                                    <td>{{ alert.medicine_name }}</td>
+                                    <td>{{ alert.quantity }}</td>
+                                    <td>{{ alert.expiry_date.strftime('%d %b %Y') }}</td>
+                                    <td>₹{{ "%.2f"|format(alert.quantity * (alert.price or 0)) }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-danger">
+                                    <th colspan="3">Total Value to Dispose</th>
+                                    <th>
+                                        {% set expired_alerts = alerts|selectattr('alert_level', 'equalto', 'EXPIRED')|list %}
+                                        ₹{{ "%.2f"|format(expired_alerts|sum(attribute='quantity') * (expired_alerts|sum(attribute='price')/expired_alerts|length if expired_alerts else 0)) }}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Bulk Disposal Notes</label>
+                        <textarea class="form-control" id="bulkDisposalNotes" rows="3" 
+                                  placeholder="Add notes for bulk disposal..."></textarea>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="generateBulkReport" checked>
+                        <label class="form-check-label">Generate comprehensive disposal report</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn-danger" onclick="bulkDisposeExpired()">
+                        <i class="fas fa-trash-alt"></i> Dispose All Expired
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/alerts_expiry.js') }}"></script>
+</body>
+</html>

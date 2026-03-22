@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Profile | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/doctor_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/edit_profile.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                        alt="Profile" onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>Dr. {{ session.doctor_name }}</h4>
+                    <p class="doctor-id">ID: DOC{{ "%05d"|format(session.doctor_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>Available</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">PROFILE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.manage_qualifications') }}">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>Qualifications</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('doctor.edit_profile') }}">
+                                <i class="fas fa-edit"></i>
+                                <span>Edit Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.change_password') }}">
+                                <i class="fas fa-key"></i>
+                                <span>Change Password</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_settings') }}">
+                                <i class="fas fa-sliders-h"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SCHEDULE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.appointment_calendar') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.calendar_day_view', date_str=now.strftime('%Y-%m-%d')) }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Today's Schedule</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('doctor.doctor_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge">3</span>
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-md" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">Dr. {{ session.doctor_name.split()[0] }}</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('doctor.doctor_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('doctor.doctor_profile') }}">My Profile</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Edit Profile</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Edit Profile</h1>
+                        <p>Update your professional information</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-user-edit"></i>
+                    </div>
+                </div>
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-messages">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Edit Form Card -->
+                <div class="form-card">
+                    <div class="form-header">
+                        <div class="form-header-icon">
+                            <i class="fas fa-user-md"></i>
+                        </div>
+                        <h2>Update Your Professional Information</h2>
+                        <p>Fields marked with <span class="required-mark">*</span> are required</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('doctor.edit_profile') }}" id="editProfileForm">
+                        <!-- Personal Information Section -->
+                        <div class="form-section">
+                            <h3 class="section-title">
+                                <i class="fas fa-user"></i>
+                                Personal Information
+                            </h3>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="name" class="required">Full Name</label>
+                                    <input type="text" 
+                                           id="name" 
+                                           name="name" 
+                                           value="{{ doctor.name }}" 
+                                           required
+                                           placeholder="Dr. Your Full Name"
+                                           class="form-control">
+                                    <div class="help-text">Your full name as it appears on your medical license</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="phone" class="required">Phone Number</label>
+                                    <input type="tel" 
+                                           id="phone" 
+                                           name="phone" 
+                                           value="{{ doctor.phone }}" 
+                                           required
+                                           placeholder="+91 98765 43210"
+                                           class="form-control">
+                                    <div class="help-text">Include country code</div>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="email">Email Address</label>
+                                    <div class="readonly-field">
+                                        <i class="fas fa-envelope"></i>
+                                        <input type="email" 
+                                               id="email" 
+                                               value="{{ doctor.email }}" 
+                                               disabled
+                                               class="form-control readonly">
+                                    </div>
+                                    <div class="help-text">Email cannot be changed. Contact admin for updates.</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="dob">Date of Birth</label>
+                                    <input type="date" 
+                                           id="dob" 
+                                           name="dob" 
+                                           value="{{ doctor.dob }}"
+                                           class="form-control"
+                                           max="{{ now.strftime('%Y-%m-%d') }}">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="gender">Gender</label>
+                                    <select id="gender" name="gender" class="form-select">
+                                        <option value="" {% if not doctor.gender %}selected{% endif %}>Select gender</option>
+                                        <option value="Male" {% if doctor.gender == 'Male' %}selected{% endif %}>Male</option>
+                                        <option value="Female" {% if doctor.gender == 'Female' %}selected{% endif %}>Female</option>
+                                        <option value="Other" {% if doctor.gender == 'Other' %}selected{% endif %}>Other</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="blood_group">Blood Group</label>
+                                    <select id="blood_group" name="blood_group" class="form-select">
+                                        <option value="" {% if not doctor.blood_group %}selected{% endif %}>Select blood group</option>
+                                        <option value="A+" {% if doctor.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                                        <option value="A-" {% if doctor.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                                        <option value="B+" {% if doctor.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                                        <option value="B-" {% if doctor.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                                        <option value="AB+" {% if doctor.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                        <option value="AB-" {% if doctor.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                                        <option value="O+" {% if doctor.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                                        <option value="O-" {% if doctor.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Professional Information Section -->
+                        <div class="form-section">
+                            <h3 class="section-title">
+                                <i class="fas fa-briefcase"></i>
+                                Professional Information
+                            </h3>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="specialization" class="required">Specialization</label>
+                                    <input type="text" 
+                                           id="specialization" 
+                                           name="specialization" 
+                                           value="{{ doctor.specialization }}" 
+                                           required
+                                           placeholder="e.g., Cardiologist, Neurologist"
+                                           class="form-control">
+                                    <div class="help-text">Your primary medical specialization</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="experience_years" class="required">Years of Experience</label>
+                                    <input type="number" 
+                                           id="experience_years" 
+                                           name="experience_years" 
+                                           value="{{ doctor.experience_years }}" 
+                                           min="0" 
+                                           max="70"
+                                           required
+                                           class="form-control">
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="consultation_fees" class="required">Consultation Fees (₹)</label>
+                                    <div class="currency-input">
+                                        <span class="currency-symbol">₹</span>
+                                        <input type="number" 
+                                               id="consultation_fees" 
+                                               name="consultation_fees" 
+                                               value="{{ doctor.consultation_fees }}" 
+                                               min="0" 
+                                               step="100"
+                                               required
+                                               class="form-control currency">
+                                    </div>
+                                    <div class="help-text">Standard consultation fee in Indian Rupees</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="license_number">Medical License Number</label>
+                                    <input type="text" 
+                                           id="license_number" 
+                                           name="license_number" 
+                                           value="{{ doctor.license_number }}"
+                                           placeholder="e.g., MCI-12345678"
+                                           class="form-control">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="address">Clinic/Hospital Address</label>
+                                <textarea id="address" 
+                                          name="address" 
+                                          rows="3" 
+                                          class="form-control"
+                                          placeholder="Your clinic or hospital address">{{ doctor.address or '' }}</textarea>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="languages">Languages Spoken</label>
+                                    <input type="text" 
+                                           id="languages" 
+                                           name="languages" 
+                                           value="{{ doctor.languages }}"
+                                           placeholder="e.g., English, Hindi, Tamil"
+                                           class="form-control">
+                                    <div class="help-text">Separate multiple languages with commas</div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="department">Department</label>
+                                    <select id="department" name="department" class="form-select">
+                                        <option value="" {% if not doctor.department %}selected{% endif %}>Select department</option>
+                                        <option value="Cardiology" {% if doctor.department == 'Cardiology' %}selected{% endif %}>Cardiology</option>
+                                        <option value="Neurology" {% if doctor.department == 'Neurology' %}selected{% endif %}>Neurology</option>
+                                        <option value="Pediatrics" {% if doctor.department == 'Pediatrics' %}selected{% endif %}>Pediatrics</option>
+                                        <option value="Orthopedics" {% if doctor.department == 'Orthopedics' %}selected{% endif %}>Orthopedics</option>
+                                        <option value="Dermatology" {% if doctor.department == 'Dermatology' %}selected{% endif %}>Dermatology</option>
+                                        <option value="General Medicine" {% if doctor.department == 'General Medicine' %}selected{% endif %}>General Medicine</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Qualifications Section -->
+                        <div class="form-section">
+                            <h3 class="section-title">
+                                <i class="fas fa-graduation-cap"></i>
+                                Qualifications & Education
+                            </h3>
+
+                            <div class="form-group">
+                                <label for="qualifications">Qualifications</label>
+                                <textarea id="qualifications" 
+                                          name="qualifications" 
+                                          rows="5" 
+                                          class="form-control"
+                                          placeholder="• MBBS - AIIMS Delhi (2015)
+• MD - Internal Medicine - CMC Vellore (2019)
+• DM - Cardiology - AIIMS Delhi (2023)">{{ doctor.qualifications or '' }}</textarea>
+                                <div class="help-text">List your degrees, certifications, and qualifications. Use bullet points or new lines.</div>
+                            </div>
+                        </div>
+
+                        <!-- Account Information Section -->
+                        <div class="form-section">
+                            <h3 class="section-title">
+                                <i class="fas fa-info-circle"></i>
+                                Account Information
+                            </h3>
+
+                            <div class="info-grid">
+                                <div class="info-item">
+                                    <span class="info-label">Member Since</span>
+                                    <span class="info-value">{{ doctor.created_at.strftime('%d %B, %Y') }}</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Last Updated</span>
+                                    <span class="info-value">
+                                        {% if doctor.updated_at %}
+                                        {{ doctor.updated_at.strftime('%d %B, %Y') }}
+                                        {% else %}
+                                        Never updated
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Doctor ID</span>
+                                    <span class="info-value">DOC{{ "%05d"|format(doctor.id) }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form Actions -->
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a href="{{ url_for('doctor.doctor_profile') }}" class="btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </a>
+                            <a href="{{ url_for('doctor.change_password') }}" class="btn-outline">
+                                <i class="fas fa-key"></i> Change Password
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/doctor/doctor_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/doctor/edit_profile.js') }}"></script>
+</body>
+</html>

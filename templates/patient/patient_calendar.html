@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Calendar | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_calendar.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                         alt="Profile"
+                         onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">MEDICAL</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">3</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">SUPPORT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search appointments...">
+                </div>
+                
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                                     alt=""
+                                     onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Calendar</span>
+                </div>
+
+                <!-- Calendar Header -->
+                <div class="calendar-header-card">
+                    <div class="calendar-header-content">
+                        <div class="calendar-title">
+                            <i class="fas fa-calendar-alt"></i>
+                            <div>
+                                <h1>Appointment Calendar</h1>
+                                <p>View and manage your schedule</p>
+                            </div>
+                        </div>
+                        <a href="{{ url_for('patient.book_appointment') }}" class="btn-primary">
+                            <i class="fas fa-plus"></i>
+                            New Appointment
+                        </a>
+                    </div>
+
+                    <!-- Calendar Navigation -->
+                    <div class="calendar-nav">
+                        <a href="{{ url_for('patient.patient_calendar', year=prev_year, month=prev_month) }}" class="nav-btn">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                        <div class="month-display">
+                            <span class="month-name">{{ month_name }}</span>
+                            <span class="year">{{ year }}</span>
+                        </div>
+                        <a href="{{ url_for('patient.patient_calendar', year=next_year, month=next_month) }}" class="nav-btn">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Mini Stats -->
+                <div class="calendar-stats">
+                    <div class="stat-item">
+                        <span class="stat-value">{{ total_appointments_count }}</span>
+                        <span class="stat-label">Total Appointments</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ today_appointments_count }}</span>
+                        <span class="stat-label">Today</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ upcoming_count }}</span>
+                        <span class="stat-label">Upcoming</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value">{{ completed_count }}</span>
+                        <span class="stat-label">Completed</span>
+                    </div>
+                </div>
+
+                <!-- Calendar Grid -->
+                <div class="calendar-container">
+                    <!-- Day Headers -->
+                    <div class="calendar-weekdays">
+                        <div class="weekday">Mon</div>
+                        <div class="weekday">Tue</div>
+                        <div class="weekday">Wed</div>
+                        <div class="weekday">Thu</div>
+                        <div class="weekday">Fri</div>
+                        <div class="weekday">Sat</div>
+                        <div class="weekday">Sun</div>
+                    </div>
+
+                    <!-- Calendar Days -->
+                    <div class="calendar-grid">
+                        {% for day in calendar_data %}
+                        <div class="calendar-day {% if not day.day %}empty{% endif %} 
+                                                {% if day.is_today %}today{% endif %}
+                                                {% if day.is_past %}past{% endif %}">
+                            {% if day.day %}
+                            <div class="day-header">
+                                <span class="day-number">{{ day.day }}</span>
+                                {% if day.appointments %}
+                                <span class="appointment-count">{{ day.appointments|length }}</span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="day-appointments">
+                                {% if day.appointments %}
+                                    {% for apt in day.appointments[:3] %}
+                                    <div class="appointment-chip status-{{ apt.status|lower }}" 
+                                         onclick="viewAppointment({{ apt.id }})"
+                                         title="{{ apt.appointment_time }} - Dr. {{ apt.doctor_name }}">
+                                        <i class="fas fa-clock"></i>
+                                        <span>{{ apt.appointment_time }}</span>
+                                    </div>
+                                    {% endfor %}
+                                    {% if day.appointments|length > 3 %}
+                                    <div class="more-appointments" onclick="showDayAppointments({{ day.day }})">
+                                        +{{ day.appointments|length - 3 }} more
+                                    </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="no-appointments">
+                                        <i class="far fa-calendar-times"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Legend & Filters -->
+                <div class="calendar-footer">
+                    <div class="legend-section">
+                        <h4><i class="fas fa-key"></i> Legend</h4>
+                        <div class="legend-items">
+                            <div class="legend-item">
+                                <span class="status-dot pending"></span>
+                                <span>Pending</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="status-dot approved"></span>
+                                <span>Approved</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="status-dot completed"></span>
+                                <span>Completed</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="status-dot cancelled"></span>
+                                <span>Cancelled</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="today-dot"></span>
+                                <span>Today</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="view-options">
+                        <button class="view-btn active" onclick="changeView('month')">
+                            <i class="fas fa-calendar-alt"></i> Month
+                        </button>
+                        <button class="view-btn" onclick="changeView('week')">
+                            <i class="fas fa-calendar-week"></i> Week
+                        </button>
+                        <button class="view-btn" onclick="changeView('day')">
+                            <i class="fas fa-calendar-day"></i> Day
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Upcoming Appointments List -->
+                <div class="upcoming-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-clock"></i> Upcoming Appointments</h3>
+                        <a href="{{ url_for('patient.patient_appointments') }}" class="view-all">
+                            View All <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    
+                    <div class="upcoming-list">
+                        {% set has_upcoming = false %}
+                        {% for day in calendar_data %}
+                            {% if not day.is_past and day.appointments %}
+                                {% for apt in day.appointments %}
+                                    {% if apt.status in ['Pending', 'Approved'] %}
+                                        {% set has_upcoming = true %}
+                                        <div class="upcoming-item">
+                                            <div class="upcoming-date">
+                                                <span class="date">{{ day.day }} {{ month_name[:3] }}</span>
+                                                <span class="time">{{ apt.appointment_time }}</span>
+                                            </div>
+                                            <div class="upcoming-details">
+                                                <span class="doctor">Dr. {{ apt.doctor_name }}</span>
+                                                <span class="specialty">{{ apt.specialization }}</span>
+                                            </div>
+                                            <span class="status-badge status-{{ apt.status|lower }}">
+                                                {{ apt.status }}
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if not has_upcoming %}
+                        <div class="no-upcoming">
+                            <i class="far fa-calendar-check"></i>
+                            <p>No upcoming appointments</p>
+                            <a href="{{ url_for('patient.book_appointment') }}" class="btn-small">Book Now</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Day View Modal -->
+    <div class="modal" id="dayViewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Appointments for <span id="modalDayDate"></span></h3>
+                <button class="modal-close" onclick="closeDayModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="dayAppointmentsList">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <a href="{{ url_for('patient.book_appointment') }}" class="btn-primary" id="bookFromModal">
+                    <i class="fas fa-plus"></i> Book Appointment
+                </a>
+                <button class="btn-secondary" onclick="closeDayModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointment Details Modal -->
+    <div class="modal" id="appointmentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Appointment Details</h3>
+                <button class="modal-close" onclick="closeAppointmentModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="appointmentDetails">
+                <!-- Will be populated by JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeAppointmentModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/patient_calendar.js') }}"></script>
+</body>
+</html>

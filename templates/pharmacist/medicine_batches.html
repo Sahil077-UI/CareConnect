@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medicine Batches | CareConnect Pharmacy</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/medicine_batches.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search batches...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% set near_expiry_count = batches|selectattr('status', 'equalto', 'NEAR_EXPIRY')|list|length %}
+                        {% set expired_count = batches|selectattr('status', 'equalto', 'EXPIRED')|list|length %}
+                        {% if near_expiry_count > 0 or expired_count > 0 %}
+                        <span class="notification-badge">{{ near_expiry_count + expired_count }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Batch Management</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Medicine Batch Management</h1>
+                        <p>Track different batches and their expiry dates</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Search Card -->
+                <div class="search-card">
+                    <div class="card-header">
+                        <i class="fas fa-search"></i>
+                        <h3>Find Medicine Batches</h3>
+                    </div>
+                    <div class="card-body">
+                        <form method="GET" action="{{ url_for('pharmacist.view_medicine_batches') }}" class="search-form">
+                            <div class="search-wrapper">
+                                <i class="fas fa-pills"></i>
+                                <input type="text" name="medicine" class="search-input" 
+                                       value="{{ medicine_name }}" 
+                                       placeholder="Enter medicine name to view batches...">
+                            </div>
+                            <button type="submit" class="btn-primary">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                {% if medicine_name %}
+                    <!-- Medicine Header -->
+                    <div class="medicine-header">
+                        <div class="medicine-title">
+                            <i class="fas fa-pills"></i>
+                            <h2>{{ medicine_name }}</h2>
+                        </div>
+                        <div class="batch-count">
+                            <span>{{ batches|length }} batch{% if batches|length != 1 %}es{% endif %}</span>
+                        </div>
+                    </div>
+
+                    {% if batches %}
+                        <!-- Batch Statistics -->
+                        <div class="stats-grid">
+                            {% set total_quantity = batches|sum(attribute='quantity') %}
+                            {% set valid_batches = batches|selectattr('status', 'equalto', 'VALID')|list %}
+                            {% set near_batches = batches|selectattr('status', 'equalto', 'NEAR_EXPIRY')|list %}
+                            {% set expired_batches = batches|selectattr('status', 'equalto', 'EXPIRED')|list %}
+
+                            <div class="stat-card">
+                                <div class="stat-icon total">
+                                    <i class="fas fa-boxes"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Total Stock</span>
+                                    <span class="stat-value">{{ total_quantity }}</span>
+                                    <span class="stat-trend">units</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon valid">
+                                    <i class="fas fa-check-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Valid Batches</span>
+                                    <span class="stat-value">{{ valid_batches|length }}</span>
+                                    <span class="stat-trend success">Good</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon near">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Near Expiry</span>
+                                    <span class="stat-value">{{ near_batches|length }}</span>
+                                    <span class="stat-trend warning">Needs attention</span>
+                                </div>
+                            </div>
+
+                            <div class="stat-card">
+                                <div class="stat-icon expired">
+                                    <i class="fas fa-times-circle"></i>
+                                </div>
+                                <div class="stat-content">
+                                    <span class="stat-label">Expired</span>
+                                    <span class="stat-value">{{ expired_batches|length }}</span>
+                                    <span class="stat-trend danger">Immediate action</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Grid -->
+                        <div class="batches-grid">
+                            <!-- Batches List -->
+                            <div class="batches-list">
+                                <div class="section-header">
+                                    <h3><i class="fas fa-layer-group"></i> All Batches</h3>
+                                    <span class="badge">{{ batches|length }} total</span>
+                                </div>
+
+                                {% for batch in batches %}
+                                <div class="batch-card batch-{{ batch.status|lower|replace('_', '-') }}">
+                                    <div class="batch-card-header">
+                                        <div class="batch-info">
+                                            <h4>Batch: <span class="batch-number">{{ batch.batch_number }}</span></h4>
+                                            <span class="status-badge status-{{ batch.status|lower|replace('_', '-') }}">
+                                                {{ batch.status|replace('_', ' ')|title }}
+                                            </span>
+                                        </div>
+                                        <div class="batch-quantity">
+                                            <span class="quantity">{{ batch.quantity }}</span>
+                                            <span class="unit">units</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="batch-card-body">
+                                        <div class="expiry-section">
+                                            <div class="expiry-date">
+                                                <i class="far fa-calendar-alt"></i>
+                                                <span>{{ batch.expiry_date.strftime('%d %b %Y') }}</span>
+                                            </div>
+                                            <div class="days-left">
+                                                {% if batch.days_to_expiry is defined %}
+                                                    {% if batch.days_to_expiry > 0 %}
+                                                        <span class="days days-{{ 'valid' if batch.days_to_expiry > 30 else 'warning' }}">
+                                                            {{ batch.days_to_expiry }} days left
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="days expired">
+                                                            Expired {{ -batch.days_to_expiry }} days ago
+                                                        </span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- Countdown Bar -->
+                                        <div class="countdown-bar">
+                                            {% if batch.days_to_expiry is defined %}
+                                                {% if batch.days_to_expiry > 365 %}
+                                                    {% set percentage = 100 %}
+                                                {% elif batch.days_to_expiry > 0 %}
+                                                    {% set percentage = (batch.days_to_expiry / 365) * 100 %}
+                                                {% else %}
+                                                    {% set percentage = 100 %}
+                                                {% endif %}
+                                                <div class="countdown-fill fill-{{ 'expired' if batch.days_to_expiry <= 0 else 'near' if batch.days_to_expiry <= 30 else 'valid' }}" 
+                                                     style="width: {{ percentage }}%"></div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <div class="batch-card-footer">
+                                        <div class="action-buttons">
+                                            <button class="btn-icon view" onclick="viewBatch({{ batch.id }})" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn-icon edit" onclick="adjustBatch({{ batch.id }})" title="Adjust">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            {% if batch.status == 'EXPIRED' %}
+                                            <button class="btn-icon dispose" onclick="disposeBatch({{ batch.id }}, '{{ batch.batch_number }}')" title="Dispose">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                            {% endif %}
+                                            <button class="btn-icon print" onclick="printBatchLabel({{ batch.id }})" title="Print Label">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </div>
+                                        {% if batch.status == 'NEAR_EXPIRY' %}
+                                        <div class="warning-note">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                            <span>Use First</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Right Sidebar -->
+                            <div class="batches-sidebar">
+                                <!-- Expiry Timeline -->
+                                <div class="timeline-card">
+                                    <div class="card-header">
+                                        <h3><i class="fas fa-calendar-alt"></i> Expiry Timeline</h3>
+                                    </div>
+                                    <div class="timeline">
+                                        {% for batch in batches|sort(attribute='days_to_expiry') %}
+                                        <div class="timeline-item {{ 'expired' if batch.status == 'EXPIRED' else 'near' if batch.status == 'NEAR_EXPIRY' else '' }}">
+                                            <div class="timeline-marker"></div>
+                                            <div class="timeline-content">
+                                                <div class="timeline-header">
+                                                    <span class="batch-number">{{ batch.batch_number }}</span>
+                                                    <span class="batch-quantity">{{ batch.quantity }} units</span>
+                                                </div>
+                                                <div class="timeline-date">{{ batch.expiry_date.strftime('%d %b %Y') }}</div>
+                                                <div class="timeline-status">
+                                                    {% if batch.days_to_expiry is defined %}
+                                                        {% if batch.days_to_expiry > 0 %}
+                                                            <span class="days-left">{{ batch.days_to_expiry }} days left</span>
+                                                        {% else %}
+                                                            <span class="days-left expired">Expired</span>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <!-- Batch Summary -->
+                                <div class="summary-card">
+                                    <div class="card-header">
+                                        <h3><i class="fas fa-chart-pie"></i> Batch Summary</h3>
+                                    </div>
+                                    <div class="summary-stats">
+                                        <div class="summary-item">
+                                            <span class="label">Valid Stock</span>
+                                            <span class="value success">{{ valid_batches|sum(attribute='quantity') }}</span>
+                                        </div>
+                                        <div class="summary-item">
+                                            <span class="label">Near Expiry</span>
+                                            <span class="value warning">{{ near_batches|sum(attribute='quantity') }}</span>
+                                        </div>
+                                        <div class="summary-item">
+                                            <span class="label">Expired</span>
+                                            <span class="value danger">{{ expired_batches|sum(attribute='quantity') }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Actions -->
+                                <div class="actions-card">
+                                    <div class="card-header">
+                                        <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                                    </div>
+                                    <div class="actions-list">
+                                        <button class="action-item" onclick="useOldestBatch()">
+                                            <i class="fas fa-forward"></i>
+                                            <span>Use Oldest Batch First</span>
+                                        </button>
+                                        <button class="action-item" onclick="disposeExpiredBatches()">
+                                            <i class="fas fa-trash-alt"></i>
+                                            <span>Dispose Expired Batches</span>
+                                        </button>
+                                        <button class="action-item" onclick="printBatchReport()">
+                                            <i class="fas fa-print"></i>
+                                            <span>Print Batch Report</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% else %}
+                        <!-- No Batches Found -->
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-box-open"></i>
+                            </div>
+                            <h3>No Batches Found</h3>
+                            <p>No batches found for "{{ medicine_name }}". This medicine may not have batch tracking enabled.</p>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-primary">
+                                <i class="fas fa-pills"></i> View Inventory
+                            </a>
+                        </div>
+                    {% endif %}
+
+                {% else %}
+                    <!-- No Medicine Selected -->
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3>Search for Medicine</h3>
+                        <p>Enter a medicine name above to view its batches and expiry information.</p>
+                        <div class="info-note">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Batch tracking helps manage FIFO (First In, First Out) and expiry dates.</span>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Batch Details Modal -->
+    <div class="modal fade" id="batchDetailsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-info-circle"></i> Batch Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="batchDetailsContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-primary" onclick="printBatchLabel(currentBatchId)">
+                        <i class="fas fa-print"></i> Print Label
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adjust Batch Modal -->
+    <div class="modal fade" id="adjustBatchModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Adjust Batch</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="adjustBatchContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/medicine_batches.js') }}"></script>
+</body>
+</html>

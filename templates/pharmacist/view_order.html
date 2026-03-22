@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Details | CareConnect Hospital</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/order_management.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/view_order.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                                {% if pending_count > 0 %}
+                                <span class="nav-badge">{{ pending_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines, orders...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if pending_count > 0 %}
+                        <span class="notification-badge">{{ pending_count }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.order_management') }}">Order Management</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Order #{{ order.id }}</span>
+                </div>
+
+                <!-- Page Header with Status Banner -->
+                <div class="order-header-banner">
+                    <div class="banner-left">
+                        <div class="order-title">
+                            <i class="fas fa-clipboard-list"></i>
+                            <div>
+                                <h1>Order #{{ order.id }}</h1>
+                                <p>Created on {{ order.ordered_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="banner-right">
+                        <div class="status-wrapper">
+                            <span class="status-label">Status</span>
+                            <div class="status-badge-large status-{{ order.status|lower }}">
+                                <i
+                                    class="fas fa-{% if order.status == 'Pending' %}clock{% elif order.status == 'Partially_Dispensed' %}hourglass-half{% elif order.status == 'Dispensed' %}check-circle{% else %}times-circle{% endif %}"></i>
+                                {{ order.status }}
+                            </div>
+                        </div>
+                        {% if order.urgency %}
+                        <div class="urgency-wrapper">
+                            <span class="urgency-label">Priority</span>
+                            <div class="urgency-badge urgency-{{ order.urgency|lower }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                {{ order.urgency }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Top Row - Patient Info (Left) and Order Info (Right) -->
+                <div class="info-row-grid">
+                    <!-- Patient Information Card (Left) -->
+                    <div class="info-card">
+                        <div class="card-header">
+                            <div class="header-icon patient-icon">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <h3>Patient Information</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-user-circle"></i>
+                                    <span>Name</span>
+                                </div>
+                                <div class="info-value">{{ order.patient_name }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-phone"></i>
+                                    <span>Phone</span>
+                                </div>
+                                <div class="info-value">{{ order.patient_phone or 'N/A' }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>Email</span>
+                                </div>
+                                <div class="info-value">{{ order.patient_email or 'N/A' }}</div>
+                            </div>
+                            {% if order.age %}
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-venus-mars"></i>
+                                    <span>Age/Gender</span>
+                                </div>
+                                <div class="info-value">{{ order.age }} years, {{ order.gender }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Order Information Card (Right) -->
+                    <div class="info-card">
+                        <div class="card-header">
+                            <div class="header-icon order-icon">
+                                <i class="fas fa-shopping-cart"></i>
+                            </div>
+                            <h3>Order Information</h3>
+                        </div>
+                        <div class="card-content">
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-tag"></i>
+                                    <span>Order Type</span>
+                                </div>
+                                <div class="info-value">
+                                    <span class="type-badge">{{ order.order_type }}</span>
+                                </div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Order Date</span>
+                                </div>
+                                <div class="info-value">{{ order.ordered_at.strftime('%d %b %Y') }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-clock"></i>
+                                    <span>Order Time</span>
+                                </div>
+                                <div class="info-value">{{ order.ordered_at.strftime('%I:%M %p') }}</div>
+                            </div>
+                            {% if order.doctor_name %}
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-user-md"></i>
+                                    <span>Doctor</span>
+                                </div>
+                                <div class="info-value">Dr. {{ order.doctor_name }}</div>
+                            </div>
+                            {% endif %}
+                            {% if order.diagnosis %}
+                            <div class="info-row">
+                                <div class="info-label">
+                                    <i class="fas fa-stethoscope"></i>
+                                    <span>Diagnosis</span>
+                                </div>
+                                <div class="info-value">{{ order.diagnosis }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prescribed Medicines - Full Width -->
+                <div class="medicines-card">
+                    <div class="card-header">
+                        <div class="header-icon medicines-icon">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <h3>Prescribed Medicines</h3>
+                        <span class="item-count">{{ order.total_items }} Items</span>
+                    </div>
+                    <div class="medicines-list">
+                        {% for item in order['items'] %}
+                        <div
+                            class="medicine-item {% if item.dispensed_quantity >= item.quantity %}completed{% elif item.dispensed_quantity > 0 %}partial{% endif %}">
+                            <div class="medicine-status-icon">
+                                {% if item.dispensed_quantity >= item.quantity %}
+                                <i class="fas fa-check-circle"></i>
+                                {% elif item.dispensed_quantity > 0 %}
+                                <i class="fas fa-hourglass-half"></i>
+                                {% else %}
+                                <i class="fas fa-clock"></i>
+                                {% endif %}
+                            </div>
+                            <div class="medicine-details">
+                                <div class="medicine-name">
+                                    <strong>{{ item.medicine_name }}</strong>
+                                    {% if item.manufacturer %}
+                                    <span class="manufacturer">{{ item.manufacturer }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="medicine-quantity">
+                                    <span class="qty-label">Prescribed:</span>
+                                    <span class="qty-value">{{ item.quantity }}</span>
+                                    <span class="qty-label">Dispensed:</span>
+                                    <span class="qty-value dispensed">{{ item.dispensed_quantity }}</span>
+                                </div>
+                                {% if item.dosage_instructions %}
+                                <div class="medicine-instruction">
+                                    <i class="fas fa-info-circle"></i>
+                                    {{ item.dosage_instructions }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="medicine-status">
+                                {% if item.dispensed_quantity >= item.quantity %}
+                                <span class="badge badge-completed">Dispensed</span>
+                                {% elif item.dispensed_quantity > 0 %}
+                                <span class="badge badge-partial">Partial</span>
+                                {% else %}
+                                <span class="badge badge-pending">Pending</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Bottom Row - Additional Notes (Left) and Order Summary (Right) -->
+                <div class="bottom-row-grid">
+                    <!-- Additional Notes (Left) -->
+                    {% if order.notes %}
+                    <div class="notes-card">
+                        <div class="card-header">
+                            <div class="header-icon notes-icon">
+                                <i class="fas fa-notes-medical"></i>
+                            </div>
+                            <h3>Additional Notes</h3>
+                        </div>
+                        <div class="notes-content">
+                            <i class="fas fa-quote-left"></i>
+                            <p>{{ order.notes }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Order Summary (Right) -->
+                    <div class="summary-card">
+                        <div class="card-header">
+                            <div class="header-icon summary-icon">
+                                <i class="fas fa-chart-pie"></i>
+                            </div>
+                            <h3>Order Summary</h3>
+                        </div>
+                        <div class="summary-content">
+                            <div class="summary-stats">
+                                <div class="stat-item">
+                                    <div class="stat-icon total-items">
+                                        <i class="fas fa-boxes"></i>
+                                    </div>
+                                    <div class="stat-details">
+                                        <span class="stat-label">Total Items</span>
+                                        <span class="stat-value">{{ order.total_items }}</span>
+                                    </div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-icon dispensed-items">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <div class="stat-details">
+                                        <span class="stat-label">Dispensed</span>
+                                        <span class="stat-value success">{{ order.dispensed_items }}</span>
+                                    </div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-icon pending-items">
+                                        <i class="fas fa-clock"></i>
+                                    </div>
+                                    <div class="stat-details">
+                                        <span class="stat-label">Pending</span>
+                                        <span class="stat-value warning">{{ order.total_items - order.dispensed_items
+                                            }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="amount-summary">
+                                <div class="amount-row">
+                                    <span class="amount-label">Total Amount</span>
+                                    <span class="amount-value">₹{{ "%.2f"|format(order.total_amount or 0) }}</span>
+                                </div>
+                                <div class="amount-row">
+                                    <span class="amount-label">Dispensed Amount</span>
+                                    <span class="amount-value success">₹{{ "%.2f"|format(order.dispensed_amount or 0)
+                                        }}</span>
+                                </div>
+                                <div class="amount-row">
+                                    <span class="amount-label">Balance</span>
+                                    <span class="amount-value warning">₹{{ "%.2f"|format((order.total_amount or 0) -
+                                        (order.dispensed_amount or 0)) }}</span>
+                                </div>
+                            </div>
+
+                            <div class="progress-section">
+                                <div class="progress-header">
+                                    <span class="progress-title">Dispensing Progress</span>
+                                    <span class="progress-percentage">
+                                        {% set progress = (order.dispensed_items / order.total_items * 100) if
+                                        order.total_items > 0 else 0 %}
+                                        {{ "%.1f"|format(progress) }}%
+                                    </span>
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" style="width: {{ progress }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions and History (Full Width Row with Two Columns) -->
+                <div class="actions-history-grid">
+                    <!-- Quick Actions Card (Left) -->
+                    <!-- <div class="quick-actions-card">
+                        <div class="card-header">
+                            <div class="header-icon actions-icon">
+                                <i class="fas fa-bolt"></i>
+                            </div>
+                            <h3>Quick Actions</h3>
+                        </div>
+                        <div class="actions-grid">
+                            {% if order.status != 'Dispensed' and order.status != 'Cancelled' %}
+                            <a href="{{ url_for('pharmacist.dispense_order', order_id=order.id) }}"
+                                class="action-btn dispense-btn">
+                                <i class="fas fa-syringe"></i>
+                                <span>Dispense</span>
+                            </a>
+                            {% endif %}
+                            <a href="{{ url_for('pharmacist.generate_bill', order_id=order.id) }}"
+                                class="action-btn bill-btn">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Generate Bill</span>
+                            </a>
+                            <a href="#" class="action-btn print-btn" onclick="window.print()">
+                                <i class="fas fa-print"></i>
+                                <span>Print</span>
+                            </a>
+                        </div>
+                    </div> -->
+
+                    <!-- Dispensing History Card (Right) -->
+                    {% if order['dispensing_history'] and order['dispensing_history']|length > 0 %}
+                    <div class="history-card">
+                        <div class="card-header">
+                            <div class="header-icon history-icon">
+                                <i class="fas fa-history"></i>
+                            </div>
+                            <h3>Dispensing History</h3>
+                            <span class="history-count">{{ order['dispensing_history']|length }}</span>
+                        </div>
+                        <div class="timeline">
+                            {% for log in order['dispensing_history'] %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker">
+                                    <i class="fas fa-syringe"></i>
+                                </div>
+                                <div class="timeline-content">
+                                    <div class="timeline-header">
+                                        <span class="timeline-time">{{ log.dispensed_at.strftime('%d %b %Y, %I:%M %p')
+                                            }}</span>
+                                        <span class="timeline-user">
+                                            <i class="fas fa-user-circle"></i>
+                                            {{ log.dispensed_by_name }}
+                                        </span>
+                                    </div>
+                                    <div class="timeline-body">
+                                        <strong>{{ log.medicine_name }}</strong> - {{ log.quantity_dispensed }} units
+                                        dispensed
+                                        {% if log.batch_number %}
+                                        <div class="batch-info">
+                                            <i class="fas fa-tag"></i> Batch: {{ log.batch_number }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Bottom Action Bar -->
+                <div class="bottom-action-bar">
+                    <a href="{{ url_for('pharmacist.order_management') }}" class="back-btn">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Orders
+                    </a>
+                    <div class="right-actions">
+                        {% if order.status != 'Dispensed' and order.status != 'Cancelled' %}
+                        <a href="{{ url_for('pharmacist.dispense_order', order_id=order.id) }}" class="btn-primary">
+                            <i class="fas fa-syringe"></i>
+                            Dispense Medicines
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('pharmacist.generate_bill', order_id=order.id) }}" class="btn-secondary">
+                            <i class="fas fa-file-invoice"></i>
+                            Generate Bill
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/view_order.js') }}"></script>
+</body>
+
+</html>

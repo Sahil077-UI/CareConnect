@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Bill | CareConnect Hospital</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/order_management.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/generate_bill.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                                {% if pending_count > 0 %}
+                                <span class="nav-badge">{{ pending_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines, orders...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if pending_count > 0 %}
+                        <span class="notification-badge">{{ pending_count }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.order_management') }}">Order Management</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.view_order', order_id=order.id) }}">Order #{{ order.id }}</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Generate Bill</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="bill-header">
+                    <div class="header-left">
+                        <div class="header-icon">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="header-title">
+                            <h1>Generate Bill</h1>
+                            <p>Order #{{ order.id }} • {{ order.patient_name }}</p>
+                        </div>
+                    </div>
+                    <div class="header-right">
+                        <a href="{{ url_for('pharmacist.view_order', order_id=order.id) }}" class="btn-back">
+                            <i class="fas fa-arrow-left"></i>
+                            Back to Order
+                        </a>
+                        <button class="btn-print" onclick="window.print()">
+                            <i class="fas fa-print"></i>
+                            Print Preview
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Bill Grid - Left and Right Columns -->
+                <div class="bill-grid">
+                    <!-- LEFT COLUMN - Order Details -->
+                    <div class="left-column">
+                        <!-- Patient Information Card -->
+                        <div class="info-card">
+                            <div class="card-header">
+                                <div class="header-icon patient-icon">
+                                    <i class="fas fa-user-injured"></i>
+                                </div>
+                                <h3>Patient Information</h3>
+                            </div>
+                            <div class="card-content">
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-user"></i>
+                                        <span>Name</span>
+                                    </div>
+                                    <div class="info-value">{{ order.patient_name }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-phone"></i>
+                                        <span>Phone</span>
+                                    </div>
+                                    <div class="info-value">{{ order.patient_phone or 'N/A' }}</div>
+                                </div>
+                                {% if order.age %}
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-venus-mars"></i>
+                                        <span>Age/Gender</span>
+                                    </div>
+                                    <div class="info-value">{{ order.age }} yrs / {{ order.gender }}</div>
+                                </div>
+                                {% endif %}
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-calendar"></i>
+                                        <span>Order Date</span>
+                                    </div>
+                                    <div class="info-value">{{ order.ordered_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-tag"></i>
+                                        <span>Order Type</span>
+                                    </div>
+                                    <div class="info-value">
+                                        <span class="type-badge">{{ order.order_type }}</span>
+                                    </div>
+                                </div>
+                                {% if order.doctor_name %}
+                                <div class="info-row">
+                                    <div class="info-label">
+                                        <i class="fas fa-user-md"></i>
+                                        <span>Doctor</span>
+                                    </div>
+                                    <div class="info-value">Dr. {{ order.doctor_name }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Medicines Selection Card -->
+                        <div class="medicines-card">
+                            <div class="card-header">
+                                <div class="header-icon medicines-icon">
+                                    <i class="fas fa-pills"></i>
+                                </div>
+                                <h3>Select Medicines to Bill</h3>
+                                <span class="info-badge">
+                                    <i class="fas fa-info-circle"></i>
+                                    Only dispensed medicines can be billed
+                                </span>
+                            </div>
+                            <div class="medicines-list">
+                                <!-- Form with proper prescription handling -->
+                                <form method="POST" action="{{ url_for('pharmacist.generate_bill', order_id=order.id) }}" id="billForm">
+                                    <!-- Prescription ID (if exists) -->
+                                    {% if order.prescription_id %}
+                                    <input type="hidden" name="prescription_id" value="{{ order.prescription_id }}">
+                                    {% else %}
+                                    <input type="hidden" name="prescription_id" value="">
+                                    {% endif %}
+                                    
+                                    <!-- Order ID -->
+                                    <input type="hidden" name="order_id" value="{{ order.id }}">
+                                    
+                                    <!-- Selected Items will be handled by JavaScript -->
+                                    <div id="selectedItemsContainer"></div>
+                                
+                                    {% for item in order['items'] %}
+                                    <div class="medicine-item {% if item.dispensed_quantity > 0 %}selected{% endif %}" id="item-{{ item.id }}">
+                                        <div class="item-header">
+                                            <div class="item-checkbox">
+                                                <input class="checkbox-input" 
+                                                       type="checkbox" 
+                                                       name="selected_items" 
+                                                       value="{{ item.id }}"
+                                                       id="check-{{ item.id }}"
+                                                       {% if item.dispensed_quantity > 0 %}checked{% endif %}
+                                                       onchange="toggleItem({{ item.id }})">
+                                                <label for="check-{{ item.id }}" class="checkbox-label">
+                                                    <i class="fas fa-check"></i>
+                                                </label>
+                                            </div>
+                                            <div class="item-info">
+                                                <h4>{{ item.medicine_name }}</h4>
+                                                {% if item.dosage_instructions %}
+                                                <span class="item-instruction">{{ item.dosage_instructions }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="item-status">
+                                                <span class="status-badge {% if item.dispensed_quantity >= item.quantity %}status-dispensed{% elif item.dispensed_quantity > 0 %}status-partial{% else %}status-pending{% endif %}">
+                                                    <i class="fas fa-{% if item.dispensed_quantity >= item.quantity %}check-circle{% elif item.dispensed_quantity > 0 %}hourglass-half{% else %}clock{% endif %}"></i>
+                                                    Dispensed: {{ item.dispensed_quantity }}/{{ item.quantity }}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="item-controls">
+                                            <div class="control-group">
+                                                <label class="control-label">
+                                                    <i class="fas fa-rupee-sign"></i>
+                                                    Unit Price
+                                                </label>
+                                                <div class="price-input-group">
+                                                    <span class="currency-symbol">₹</span>
+                                                    <input type="number" 
+                                                           class="price-input" 
+                                                           id="price-{{ item.id }}"
+                                                           value="{{ item.unit_price }}"
+                                                           step="0.01"
+                                                           min="0"
+                                                           {% if item.dispensed_quantity == 0 %}disabled{% endif %}
+                                                           onchange="updatePrice({{ item.id }})">
+                                                </div>
+                                            </div>
+
+                                            <div class="control-group">
+                                                <label class="control-label">
+                                                    <i class="fas fa-calculator"></i>
+                                                    Quantity
+                                                </label>
+                                                <div class="quantity-control">
+                                                    <button type="button" 
+                                                            class="qty-btn minus" 
+                                                            onclick="decrementQuantity({{ item.id }})"
+                                                            {% if item.dispensed_quantity == 0 %}disabled{% endif %}>
+                                                        <i class="fas fa-minus"></i>
+                                                    </button>
+                                                    <input type="number" 
+                                                           class="quantity-input" 
+                                                           id="qty-{{ item.id }}"
+                                                           value="{{ item.dispensed_quantity }}"
+                                                           min="0"
+                                                           max="{{ item.dispensed_quantity }}"
+                                                           readonly>
+                                                    <button type="button" 
+                                                            class="qty-btn plus" 
+                                                            onclick="incrementQuantity({{ item.id }})"
+                                                            {% if item.dispensed_quantity == 0 %}disabled{% endif %}>
+                                                        <i class="fas fa-plus"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div class="item-total">
+                                                <span class="total-label">Total</span>
+                                                <span class="total-value" id="total-{{ item.id }}">₹0.00</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Hidden inputs for form submission -->
+                                        <input type="hidden" name="medicine_id[]" value="{{ item.id }}" id="hidden-id-{{ item.id }}">
+                                        <input type="hidden" name="medicine_name[]" value="{{ item.medicine_name }}" id="hidden-name-{{ item.id }}">
+                                        <input type="hidden" name="quantity[]" value="{{ item.dispensed_quantity }}" id="hidden-qty-{{ item.id }}">
+                                        <input type="hidden" name="price[]" value="{{ item.unit_price }}" id="hidden-price-{{ item.id }}">
+                                    </div>
+                                    {% endfor %}
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN - Billing Summary -->
+                    <div class="right-column">
+                        <!-- Billing Details Card -->
+                        <div class="billing-card">
+                            <div class="card-header">
+                                <div class="header-icon billing-icon">
+                                    <i class="fas fa-calculator"></i>
+                                </div>
+                                <h3>Billing Details</h3>
+                            </div>
+                            <div class="billing-content">
+                                <!-- Payment Method -->
+                                <div class="billing-section">
+                                    <label class="section-label">
+                                        <i class="fas fa-credit-card"></i>
+                                        Payment Method
+                                    </label>
+                                    <div class="payment-methods">
+                                        <div class="method-btn active" onclick="selectPaymentMethod('cash')" id="method-cash">
+                                            <i class="fas fa-money-bill-wave"></i>
+                                            <span>Cash</span>
+                                        </div>
+                                        <div class="method-btn" onclick="selectPaymentMethod('card')" id="method-card">
+                                            <i class="fas fa-credit-card"></i>
+                                            <span>Card</span>
+                                        </div>
+                                        <div class="method-btn" onclick="selectPaymentMethod('upi')" id="method-upi">
+                                            <i class="fas fa-mobile-alt"></i>
+                                            <span>UPI</span>
+                                        </div>
+                                        <div class="method-btn" onclick="selectPaymentMethod('online')" id="method-online">
+                                            <i class="fas fa-globe"></i>
+                                            <span>Online</span>
+                                        </div>
+                                    </div>
+                                    <input type="hidden" name="payment_method" id="payment_method" value="cash">
+                                </div>
+
+                                <!-- Insurance Section -->
+                                <div class="billing-section">
+                                    <div class="insurance-toggle">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="insuranceToggle" onchange="toggleInsurance()">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                        <span class="toggle-label">Apply Insurance</span>
+                                    </div>
+                                    
+                                    <div class="insurance-fields" id="insuranceSection" style="display: none;">
+                                        <input type="text" class="form-control" name="insurance_provider" placeholder="Insurance Provider">
+                                        <input type="text" class="form-control" name="insurance_claim_number" placeholder="Claim Number">
+                                    </div>
+                                </div>
+
+                                <!-- Discount and Tax -->
+                                <div class="billing-section">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <label class="control-label">Discount (₹)</label>
+                                            <input type="number" class="form-control" name="discount" id="discount" value="0" min="0" step="0.01" oninput="calculateTotal()">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="control-label">Tax (%)</label>
+                                            <input type="number" class="form-control" name="tax_percentage" id="tax" value="{{ billing_config.tax_percentage if billing_config else 5 }}" min="0" max="100" step="0.1" oninput="calculateTotal()">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Round Off -->
+                                <div class="billing-section">
+                                    <div class="round-off-toggle">
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="roundOff" checked onchange="calculateTotal()">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                        <span class="toggle-label">Round to nearest rupee</span>
+                                    </div>
+                                </div>
+
+                                <!-- Notes -->
+                                <div class="billing-section">
+                                    <label class="control-label">Notes (Optional)</label>
+                                    <textarea class="form-control" name="notes" rows="2" placeholder="Any additional notes for this bill..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bill Summary Card -->
+                        <div class="summary-card">
+                            <div class="card-header">
+                                <div class="header-icon summary-icon">
+                                    <i class="fas fa-file-invoice"></i>
+                                </div>
+                                <h3>Bill Summary</h3>
+                            </div>
+                            <div class="summary-content">
+                                <div class="summary-row">
+                                    <span class="summary-label">Subtotal</span>
+                                    <span class="summary-value" id="subtotal">₹0.00</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span class="summary-label">Discount</span>
+                                    <span class="summary-value discount" id="discountDisplay">- ₹0.00</span>
+                                </div>
+                                <div class="summary-row">
+                                    <span class="summary-label">Tax</span>
+                                    <span class="summary-value" id="taxDisplay">₹0.00</span>
+                                </div>
+                                
+                                {% if billing_config and billing_config.max_discount_percentage %}
+                                <div class="summary-row info">
+                                    <span class="summary-label">
+                                        <i class="fas fa-info-circle"></i>
+                                        Max Discount
+                                    </span>
+                                    <span class="summary-value">{{ billing_config.max_discount_percentage }}%</span>
+                                </div>
+                                {% endif %}
+
+                                <div class="summary-divider"></div>
+
+                                <div class="summary-row total">
+                                    <span class="total-label">Total Amount</span>
+                                    <span class="total-value" id="total">₹0.00</span>
+                                </div>
+
+                                <div class="amount-words">
+                                    <i class="fas fa-quote-left"></i>
+                                    <span id="amountInWords">Zero rupees only</span>
+                                </div>
+
+                                <div class="summary-actions">
+                                    <button type="button" class="btn-generate" onclick="submitBillForm()">
+                                        <i class="fas fa-file-invoice"></i>
+                                        Generate Bill
+                                    </button>
+                                    <button type="button" class="btn-preview" onclick="previewBill()">
+                                        <i class="fas fa-eye"></i>
+                                        Preview
+                                    </button>
+                                    <button type="button" class="btn-reset" onclick="resetForm()">
+                                        <i class="fas fa-redo"></i>
+                                        Reset
+                                    </button>
+                                </div>
+
+                                <div class="summary-note">
+                                    <i class="fas fa-info-circle"></i>
+                                    Bill will be generated with selected items
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal fade" id="previewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-file-invoice me-2"></i>
+                        Bill Preview
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="previewContent">
+                    <!-- Preview will be loaded here -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <i class="fas fa-print me-2"></i>
+                        Print Preview
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}times-circle{% else %}info-circle{% endif %}"></i>
+                    {{ message }}
+                    <button class="flash-close" onclick="this.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/generate_bill.js') }}"></script>
+</body>
+
+</html>

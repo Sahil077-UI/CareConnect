@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Low Stock Alerts | CareConnect Pharmacy</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/alerts.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                                {% set pending_count = alerts|selectattr('resolved', 'equalto', false)|list|length %}
+                                {% if pending_count > 0 %}
+                                <span class="nav-badge danger">{{ pending_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% set total_alerts = alerts|length %}
+                        {% if total_alerts > 0 %}
+                        <span class="notification-badge">{{ total_alerts }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Low Stock Alerts</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Low Stock Alerts</h1>
+                        <p>Monitor and manage medicines running low in stock</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#bulkResolveModal">
+                            <i class="fas fa-check-double"></i> Bulk Resolve
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                {% set pending_count = alerts|selectattr('resolved', 'equalto', false)|list|length %}
+                {% set resolved_count = alerts|selectattr('resolved', 'equalto', true)|list|length %}
+                {% set high_priority_count = alerts|selectattr('current_quantity', 'le', 2)|selectattr('resolved', 'equalto', false)|list|length %}
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Alerts</span>
+                            <span class="stat-value">{{ alerts|length }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-line"></i> All time
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending</span>
+                            <span class="stat-value">{{ pending_count }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-hourglass-half"></i> Need attention
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon resolved">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Resolved</span>
+                            <span class="stat-value">{{ resolved_count }}</span>
+                            <span class="stat-trend success">
+                                <i class="fas fa-check"></i> Completed
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon high">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">High Priority</span>
+                            <span class="stat-value">{{ high_priority_count }}</span>
+                            <span class="stat-trend danger">
+                                <i class="fas fa-arrow-up"></i> Immediate action
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Alerts</h3>
+                    </div>
+                    
+                    <div class="filter-body">
+                        <div class="filter-chips">
+                            <button class="filter-chip active" data-filter="all">
+                                <i class="fas fa-list-ul"></i> All
+                                <span class="chip-badge">{{ alerts|length }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="pending">
+                                <i class="fas fa-clock"></i> Pending
+                                <span class="chip-badge">{{ pending_count }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="resolved">
+                                <i class="fas fa-check-circle"></i> Resolved
+                                <span class="chip-badge">{{ resolved_count }}</span>
+                            </button>
+                            <button class="filter-chip" data-filter="high">
+                                <i class="fas fa-exclamation-triangle"></i> High Priority
+                                <span class="chip-badge">{{ high_priority_count }}</span>
+                            </button>
+                        </div>
+
+                        <div class="filter-controls">
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="searchAlerts" placeholder="Search medicines...">
+                            </div>
+                            <div class="select-box">
+                                <select id="severityFilter">
+                                    <option value="">All Severities</option>
+                                    <option value="high">High Priority</option>
+                                    <option value="medium">Medium Priority</option>
+                                    <option value="low">Low Priority</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts List -->
+                <div class="alerts-container">
+                    {% if alerts %}
+                        {% for alert in alerts %}
+                        <div class="alert-card {% if alert.resolved %}resolved{% endif %}" 
+                             data-status="{% if alert.resolved %}resolved{% else %}pending{% endif %}"
+                             data-severity="{% if alert.current_quantity <= 2 %}high{% elif alert.current_quantity <= 5 %}medium{% else %}low{% endif %}"
+                             data-name="{{ alert.medicine_name|lower }}">
+                            
+                            <div class="alert-card-header">
+                                <div class="alert-header-left">
+                                    <div class="alert-icon {% if alert.resolved %}resolved{% else %}pending{% endif %}">
+                                        {% if alert.resolved %}
+                                        <i class="fas fa-check-circle"></i>
+                                        {% else %}
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="alert-info">
+                                        <h3>{{ alert.medicine_name }}</h3>
+                                        <div class="alert-meta">
+                                            <span class="alert-date">
+                                                <i class="far fa-calendar-alt"></i>
+                                                {{ alert.alert_generated_date.strftime('%d %b %Y, %I:%M %p') }}
+                                            </span>
+                                            {% if alert.resolved and alert.resolved_date %}
+                                            <span class="alert-date resolved">
+                                                <i class="fas fa-check-circle"></i>
+                                                Resolved: {{ alert.resolved_date.strftime('%d %b %Y') }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert-header-right">
+                                    {% if not alert.resolved %}
+                                    <span class="priority-badge priority-{% if alert.current_quantity <= 2 %}high{% elif alert.current_quantity <= 5 %}medium{% else %}low{% endif %}">
+                                        {% if alert.current_quantity <= 2 %}HIGH PRIORITY
+                                        {% elif alert.current_quantity <= 5 %}MEDIUM PRIORITY
+                                        {% else %}LOW PRIORITY{% endif %}
+                                    </span>
+                                    {% else %}
+                                    <span class="resolved-badge">
+                                        <i class="fas fa-check-circle"></i> Resolved
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="alert-card-body">
+                                <div class="stock-info">
+                                    <div class="stock-item">
+                                        <span class="stock-label">Current Stock</span>
+                                        <span class="stock-value {% if alert.current_quantity <= 2 %}critical{% elif alert.current_quantity <= 5 %}warning{% endif %}">
+                                            {{ alert.current_quantity }}
+                                        </span>
+                                    </div>
+                                    <div class="stock-item">
+                                        <span class="stock-label">Threshold</span>
+                                        <span class="stock-value">{{ alert.threshold_quantity }}</span>
+                                    </div>
+                                    <div class="stock-item">
+                                        <span class="stock-label">Reorder Qty</span>
+                                        <span class="stock-value">{{ alert.reorder_quantity }}</span>
+                                    </div>
+                                </div>
+
+                                <!-- Stock Level Bar -->
+                                <div class="stock-bar-container">
+                                    {% set percentage = (alert.current_quantity / alert.threshold_quantity * 100) if alert.threshold_quantity else 0 %}
+                                    {% if percentage > 100 %}{% set percentage = 100 %}{% endif %}
+                                    <div class="stock-bar">
+                                        <div class="stock-fill severity-{% if alert.current_quantity <= 2 %}high{% elif alert.current_quantity <= 5 %}medium{% else %}low{% endif %}" 
+                                             style="width: {{ percentage }}%"></div>
+                                    </div>
+                                    <div class="stock-percentage">{{ "%.0f"|format(percentage) }}% of threshold</div>
+                                </div>
+
+                                {% if alert.supplier_name %}
+                                <div class="supplier-info">
+                                    <i class="fas fa-truck"></i>
+                                    <span>Supplier: <strong>{{ alert.supplier_name }}</strong></span>
+                                </div>
+                                {% endif %}
+
+                                {% if alert.resolved and alert.resolution_notes %}
+                                <div class="resolution-notes">
+                                    <i class="fas fa-sticky-note"></i>
+                                    <span>{{ alert.resolution_notes }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="alert-card-footer">
+                                {% if not alert.resolved %}
+                                <div class="action-buttons">
+                                    <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#resolveModal{{ alert.id }}">
+                                        <i class="fas fa-check"></i> Mark as Resolved
+                                    </button>
+                                    <a href="{{ url_for('pharmacist.manage_purchase_orders') }}" class="btn-secondary">
+                                        <i class="fas fa-shopping-cart"></i> Create PO
+                                    </a>
+                                </div>
+                                {% endif %}
+                                <div class="alert-actions">
+                                    <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-icon" title="View in Inventory">
+                                        <i class="fas fa-boxes"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Resolve Modal -->
+                        {% if not alert.resolved %}
+                        <div class="modal fade" id="resolveModal{{ alert.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">
+                                            <i class="fas fa-check-circle"></i>
+                                            Resolve Alert: {{ alert.medicine_name }}
+                                        </h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form action="{{ url_for('pharmacist.resolve_alert_route', alert_id=alert.id, alert_type='low_stock') }}" method="POST">
+                                        <div class="modal-body">
+                                            <div class="form-group">
+                                                <label class="required">Resolution Type</label>
+                                                <div class="radio-group">
+                                                    <label class="radio-option">
+                                                        <input type="radio" name="resolution_type" value="restocked" checked>
+                                                        <span class="radio-label">
+                                                            <i class="fas fa-boxes text-success"></i>
+                                                            Stock has been restocked
+                                                        </span>
+                                                    </label>
+                                                    <label class="radio-option">
+                                                        <input type="radio" name="resolution_type" value="ordered">
+                                                        <span class="radio-label">
+                                                            <i class="fas fa-shopping-cart text-primary"></i>
+                                                            Purchase order created
+                                                        </span>
+                                                    </label>
+                                                    <label class="radio-option">
+                                                        <input type="radio" name="resolution_type" value="other">
+                                                        <span class="radio-label">
+                                                            <i class="fas fa-ellipsis-h text-warning"></i>
+                                                            Other
+                                                        </span>
+                                                    </label>
+                                                </div>
+                                            </div>
+
+                                            <div class="form-group">
+                                                <label>Resolution Notes</label>
+                                                <textarea class="form-control" name="resolution_notes" rows="3" 
+                                                          placeholder="Add any notes about how this was resolved..."></textarea>
+                                            </div>
+
+                                            <div class="alert alert-info">
+                                                <i class="fas fa-info-circle"></i>
+                                                <small>This will mark the alert as resolved and remove it from active alerts.</small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn-primary success">Mark as Resolved</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <!-- Empty State -->
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <h3>No Low Stock Alerts</h3>
+                            <p>All medicines are sufficiently stocked. Great job!</p>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-primary">
+                                <i class="fas fa-boxes"></i> View Inventory
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Export Section -->
+                {% if alerts %}
+                <div class="export-card">
+                    <div class="export-content">
+                        <i class="fas fa-file-export"></i>
+                        <div>
+                            <h4>Export Alert Report</h4>
+                            <p>Download a detailed report of all low stock alerts</p>
+                        </div>
+                    </div>
+                    <div class="export-buttons">
+                        <button class="btn-outline" onclick="exportAlerts('csv')">
+                            <i class="fas fa-file-csv"></i> CSV
+                        </button>
+                        <button class="btn-outline" onclick="exportAlerts('pdf')">
+                            <i class="fas fa-file-pdf"></i> PDF
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Bulk Resolve Modal -->
+    <div class="modal fade" id="bulkResolveModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-check-double"></i> Bulk Resolve Alerts</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        This will mark all pending alerts as resolved. Are you sure?
+                    </div>
+
+                    <div class="form-group">
+                        <label>Bulk Resolution Notes</label>
+                        <textarea class="form-control" id="bulkResolutionNotes" rows="3" 
+                                  placeholder="Add notes for bulk resolution..."></textarea>
+                    </div>
+
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="createPurchaseOrders">
+                        <label class="form-check-label" for="createPurchaseOrders">
+                            Automatically create purchase orders for all low stock items
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn-primary success" onclick="bulkResolveAlerts()">
+                        <i class="fas fa-check-double"></i> Resolve All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/alerts.js') }}"></script>
+</body>
+</html>

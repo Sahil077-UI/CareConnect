@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day View | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/doctor_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/calendar_day_view.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                        alt="Profile" onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>Dr. {{ session.doctor_name }}</h4>
+                    <p class="doctor-id">ID: DOC{{ "%05d"|format(session.doctor_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>Available</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">PROFILE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.manage_qualifications') }}">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>Qualifications</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.edit_profile') }}">
+                                <i class="fas fa-edit"></i>
+                                <span>Edit Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.change_password') }}">
+                                <i class="fas fa-key"></i>
+                                <span>Change Password</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SCHEDULE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.appointment_calendar') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('doctor.calendar_day_view', date_str=date_str) }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Day View</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('doctor.doctor_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search appointments...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge">3</span>
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-md" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">Dr. {{ session.doctor_name.split()[0] }}</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('doctor.doctor_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('doctor.appointment_calendar') }}">Calendar</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Day View</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Schedule for {{ formatted_date }}</h1>
+                        <p>{{ appointment_count }} appointment{% if appointment_count != 1 %}s{% endif %} scheduled</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('doctor.appointment_calendar', year=date.year, month=date.month) }}" class="btn-secondary">
+                            <i class="fas fa-calendar-alt"></i> Month View
+                        </a>
+                        <a href="{{ url_for('doctor.doctor_appointments') }}?custom_date={{ date_str }}" class="btn-outline">
+                            <i class="fas fa-list"></i> List View
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Date Navigation -->
+                <div class="date-navigation">
+                    <div class="current-date">
+                        <i class="fas fa-calendar-day"></i>
+                        <span>{{ formatted_date }}</span>
+                    </div>
+                </div>
+
+                <!-- Appointments List -->
+                {% if appointments %}
+                <div class="appointments-list-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-list"></i> All Appointments</h3>
+                        <span class="appointment-count">{{ appointment_count }} appointments</span>
+                    </div>
+
+                    <div class="appointments-list">
+                        {% for apt in appointments|sort(attribute='appointment_time') %}
+                        <div class="appointment-list-item status-{{ apt.status.lower() }}">
+                            <div class="item-time">
+                                {# Format time for display #}
+                                {% if apt.appointment_time is string %}
+                                    {% set time_display = apt.appointment_time[:5] %}
+                                {% elif apt.appointment_time.hour is defined %}
+                                    {% set time_display = apt.appointment_time.strftime('%H:%M') %}
+                                {% else %}
+                                    {% set total_seconds = apt.appointment_time.total_seconds() %}
+                                    {% set hour = (total_seconds // 3600)|int %}
+                                    {% set minute = ((total_seconds % 3600) // 60)|int %}
+                                    {% set time_display = "%02d:%02d"|format(hour, minute) %}
+                                {% endif %}
+                                <span class="time">{{ time_display }}</span>
+                                <span class="duration">{{ apt.consultation_duration or 30 }} min</span>
+                            </div>
+                            <div class="item-patient">
+                                <div class="patient-name">{{ apt.patient_name }}</div>
+                                <div class="patient-details">
+                                    {% if apt.patient_age %}
+                                    <span><i class="fas fa-calendar-alt"></i> {{ apt.patient_age }} yrs</span>
+                                    {% endif %}
+                                    <span><i class="fas fa-phone"></i> {{ apt.patient_phone }}</span>
+                                </div>
+                            </div>
+                            <div class="item-type">
+                                <span class="type-badge">{{ apt.appointment_type or 'In-person' }}</span>
+                            </div>
+                            <div class="item-status">
+                                <span class="status-badge status-{{ apt.status.lower() }}">{{ apt.status }}</span>
+                            </div>
+                            <div class="item-actions">
+                                <a href="{{ url_for('doctor.view_appointment', appointment_id=apt.id) }}" class="btn-icon" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if apt.status != 'Completed' and apt.status != 'Cancelled' %}
+                                <form method="POST" action="{{ url_for('doctor.update_appointment', appointment_id=apt.id) }}" style="display: inline;">
+                                    <input type="hidden" name="status" value="Completed">
+                                    <button type="submit" class="btn-icon success" title="Mark as Completed" onclick="return confirm('Mark this appointment as completed?')">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/doctor/doctor_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/doctor/calendar_day_view.js') }}"></script>
+</body>
+</html>

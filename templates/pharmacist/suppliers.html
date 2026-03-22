@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suppliers Management | CareConnect Pharmacy</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/suppliers.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search suppliers...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Suppliers</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Suppliers Management</h1>
+                        <p>Manage medicine suppliers and contact information</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+                            <i class="fas fa-plus"></i> Add Supplier
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                {% set active_count = suppliers|selectattr('contact_person')|list|length %}
+                {% set total_medicines = suppliers|length * 5 %}
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Suppliers</span>
+                            <span class="stat-value">{{ suppliers|length }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-building"></i> Registered vendors
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon active">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">With Contact Person</span>
+                            {% set active_count = suppliers|selectattr('contact_person',
+                            'defined')|selectattr('contact_person', '!=', '')|selectattr('contact_person', '!=',
+                            'None')|list|length %}
+                            <span class="stat-value">{{ active_count }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-user-tie"></i> Primary contacts
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon medicines">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Medicines</span>
+                            {% set total_medicines = suppliers|sum(attribute='medicine_count') %}
+                            <span class="stat-value">{{ total_medicines }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-boxes"></i> Across all suppliers
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon orders">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Orders</span>
+                            {% set total_orders = suppliers|sum(attribute='order_count') %}
+                            <span class="stat-value">{{ total_orders }}</span>
+                            <span class="stat-trend {% if total_orders > 0 %}success{% endif %}">
+                                <i class="fas fa-arrow-up"></i>
+                                {{ total_orders }} purchase orders
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Find Supplier</h3>
+                    </div>
+
+                    <div class="filter-body">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchSuppliers" placeholder="Search by name, email, or phone...">
+                        </div>
+                        <div class="filter-actions">
+                            <button class="btn-outline" onclick="exportSuppliers()">
+                                <i class="fas fa-download"></i> Export List
+                            </button>
+                            <button class="btn-outline" onclick="printSupplierList()">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suppliers Grid -->
+                <div class="suppliers-grid">
+                    {% if suppliers %}
+                    {% for supplier in suppliers %}
+                    <div class="supplier-card" data-id="{{ supplier.id }}" data-name="{{ supplier.name|lower }}"
+                        data-email="{{ supplier.email|lower if supplier.email else '' }}"
+                        data-phone="{{ supplier.phone if supplier.phone else '' }}">
+
+                        <div class="supplier-card-header">
+                            <div class="supplier-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div class="supplier-info">
+                                <h3>{{ supplier.name }}</h3>
+                                {% if supplier.contact_person %}
+                                <p class="contact-person">
+                                    <i class="fas fa-user-tie"></i> {{ supplier.contact_person }}
+                                </p>
+                                {% endif %}
+                            </div>
+                            <div class="supplier-actions">
+                                <button class="btn-icon" onclick="viewSupplier({{ supplier.id }})" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" onclick="editSupplier({{ supplier.id }})" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <div class="dropdown">
+                                    <button class="btn-icon" data-bs-toggle="dropdown">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item"
+                                                href="{{ url_for('pharmacist.manage_purchase_orders') }}?supplier={{ supplier.id }}">
+                                                <i class="fas fa-shopping-cart"></i> Create Order
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="#"
+                                                onclick="viewSupplierHistory({{ supplier.id }})">
+                                                <i class="fas fa-history"></i> Order History
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <hr class="dropdown-divider">
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item text-danger" href="#"
+                                                onclick="confirmDelete({{ supplier.id }}, '{{ supplier.name }}')">
+                                                <i class="fas fa-trash"></i> Delete
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="supplier-card-body">
+                            <div class="contact-info">
+                                {% if supplier.email %}
+                                <div class="info-item">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>{{ supplier.email }}</span>
+                                </div>
+                                {% endif %}
+
+                                {% if supplier.phone %}
+                                <div class="info-item">
+                                    <i class="fas fa-phone"></i>
+                                    <span>{{ supplier.phone }}</span>
+                                </div>
+                                {% endif %}
+
+                                {% if supplier.address %}
+                                <div class="info-item">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    <span>{{ supplier.address|truncate(50) }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="supplier-stats">
+                                <div class="stat">
+                                    <span class="stat-value">{{ supplier.medicine_count|default(0) }}</span>
+                                    <span class="stat-label">Medicines</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-value">{{ supplier.order_count|default(0) }}</span>
+                                    <span class="stat-label">Orders</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-value">₹{{ "%.1f"|format(supplier.total_amount|default(0)/1000)
+                                        }}k</span>
+                                    <span class="stat-label">Total</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="supplier-card-footer">
+                            <div class="date-info">
+                                <i class="far fa-calendar-alt"></i>
+                                <span>Added: {{ supplier.created_at.strftime('%d %b %Y') }}</span>
+                            </div>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}?supplier={{ supplier.id }}"
+                                class="btn-order">
+                                <i class="fas fa-shopping-cart"></i> New Order
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <!-- No Results Message (hidden by default) -->
+                    <div id="noResults" class="no-results" style="display: none;">
+                        <div class="empty-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <h3>No Suppliers Found</h3>
+                        <p>Try adjusting your search terms</p>
+                    </div>
+
+                    {% else %}
+                    <!-- Empty State -->
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <h3>No Suppliers Yet</h3>
+                        <p>Add your first supplier to start managing your supply chain</p>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+                            <i class="fas fa-plus"></i> Add First Supplier
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Supplier Modal -->
+    <div class="modal fade" id="addSupplierModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Add New Supplier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{{ url_for('pharmacist.manage_suppliers') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Company Name</label>
+                                <input type="text" class="form-control" name="name" required
+                                    placeholder="Enter supplier company name">
+                            </div>
+                            <div class="form-group">
+                                <label>Contact Person</label>
+                                <input type="text" class="form-control" name="contact_person"
+                                    placeholder="Primary contact name">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" class="form-control" name="email"
+                                    placeholder="supplier@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone Number</label>
+                                <input type="text" class="form-control" name="phone" placeholder="+91 9876543210">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Full Address</label>
+                            <textarea class="form-control" name="address" rows="3"
+                                placeholder="Enter complete address with city, state, and pin code"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn-primary">Add Supplier</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Supplier Modal -->
+    <div class="modal fade" id="viewSupplierModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-truck"></i> Supplier Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="viewSupplierContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-primary" onclick="editFromView()">Edit Supplier</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Supplier Modal -->
+    <div class="modal fade" id="editSupplierModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Supplier</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="editSupplierContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="flash-message flash-{{ category }}">
+            <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/suppliers.js') }}"></script>
+</body>
+
+</html>

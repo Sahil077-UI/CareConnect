@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/system_settings.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                            </a>
+                        </li>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_roles') }}">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Roles</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        <li class="active">
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search settings...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>System Settings</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-cogs"></i> System Settings</h1>
+                        <p>Configure system parameters and preferences</p>
+                    </div>
+                    <div>
+                        <span class="system-status-badge {% if get_system_setting('maintenance_mode') %}status-warning{% else %}status-success{% endif %}">
+                            <i class="fas fa-{% if get_system_setting('maintenance_mode') %}exclamation-triangle{% else %}check-circle{% endif %}"></i>
+                            System {% if get_system_setting('maintenance_mode') %}Maintenance{% else %}Online{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Settings Form -->
+                <form method="POST" action="{{ url_for('admin.update_settings') }}" id="settingsForm">
+                    <div class="settings-grid">
+                        {% for category, settings in settings_by_category.items() %}
+                        <div class="settings-card">
+                            <div class="settings-header">
+                                <i class="fas fa-{% if category == 'General' %}globe{% elif category == 'Security' %}shield-alt{% elif category == 'Users' %}users{% elif category == 'System' %}server{% else %}cog{% endif %}"></i>
+                                {{ category }} Settings
+                            </div>
+                            <div class="settings-body">
+                                {% for setting in settings %}
+                                <div class="setting-item">
+                                    <div class="setting-info">
+                                        <h6>{{ setting.setting_key|replace('_', ' ')|title }}</h6>
+                                        {% if setting.description %}
+                                        <p>{{ setting.description }}</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="setting-control">
+                                        {% if setting.setting_type == 'boolean' %}
+                                        <div class="toggle-switch">
+                                            <input type="checkbox" 
+                                                   name="setting_{{ setting.setting_key }}" 
+                                                   id="setting_{{ setting.setting_key }}"
+                                                   {% if setting.setting_value %}checked{% endif %}
+                                                   {% if not can_edit %}disabled{% endif %}
+                                                   onchange="updateToggleLabel(this)">
+                                            <label for="setting_{{ setting.setting_key }}">
+                                                <span class="toggle-slider"></span>
+                                                <span class="toggle-label">{{ 'Enabled' if setting.setting_value else 'Disabled' }}</span>
+                                            </label>
+                                        </div>
+                                        
+                                        {% elif setting.setting_type == 'number' %}
+                                        <input type="number" class="form-control" 
+                                               name="setting_{{ setting.setting_key }}"
+                                               id="setting_{{ setting.setting_key }}"
+                                               value="{{ setting.setting_value }}"
+                                               {% if not can_edit %}disabled{% endif %}>
+                                        
+                                        {% elif setting.setting_type == 'json' %}
+                                        <textarea class="form-control" rows="2"
+                                                  name="setting_{{ setting.setting_key }}"
+                                                  id="setting_{{ setting.setting_key }}"
+                                                  {% if not can_edit %}disabled{% endif %}>{{ setting.setting_value|tojson }}</textarea>
+                                        
+                                        {% else %}
+                                        <input type="text" class="form-control" 
+                                               name="setting_{{ setting.setting_key }}"
+                                               id="setting_{{ setting.setting_key }}"
+                                               value="{{ setting.setting_value }}"
+                                               {% if not can_edit %}disabled{% endif %}>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if can_edit %}
+                    <div class="action-bar">
+                        <button type="button" class="btn btn-outline-secondary" onclick="resetToDefault()">
+                            <i class="fas fa-undo"></i> Reset to Default
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var canEdit = {{ 'true' if can_edit else 'false' }};
+        var isSuperAdmin = {{ 'true' if is_super_admin else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/system_settings.js') }}"></script>
+</body>
+</html>

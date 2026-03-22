@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacist Dashboard | CareConnect Hospital</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                                {% if stats.pending_orders > 0 %}
+                                <span class="nav-badge">{{ stats.pending_orders }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                                {% if stats.low_stock > 0 %}
+                                <span class="nav-badge danger">{{ stats.low_stock }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                                {% if low_stock_alerts and low_stock_alerts|length > 0 %}
+                                <span class="nav-badge danger">{{ low_stock_alerts|length }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                                {% if expiry_alerts and expiry_alerts|length > 0 %}
+                                <span class="nav-badge warning">{{ expiry_alerts|length }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                                {% set pending_orders_count = orders|selectattr('status', 'equalto',
+                                'PENDING')|list|length if orders else 0 %}
+                                {% if pending_orders_count > 0 %}
+                                <span class="nav-badge">{{ pending_orders_count }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                                {% if todays_sales and todays_sales.total_bills > 0 %}
+                                <span class="nav-badge">{{ todays_sales.total_bills }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines, orders...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% set total_alerts = (low_stock_alerts|length if low_stock_alerts else 0) +
+                        (expiry_alerts|length if expiry_alerts else 0) %}
+                        {% if total_alerts > 0 %}
+                        <span class="notification-badge">{{ total_alerts }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Overview</span>
+                </div>
+
+                <!-- Welcome Banner -->
+                <div class="welcome-banner">
+                    <div class="welcome-text">
+                        <h1>Welcome back, {{ pharmacist_name }}!</h1>
+                        <p>{{ current_date.strftime('%A, %B %d, %Y') }} <span id="currentTime"></span></p>
+                    </div>
+                    <div class="date-display">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ stats.today_prescriptions }} prescriptions to process today</span>
+                    </div>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon today">
+                            <i class="fas fa-file-prescription"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Today's Prescriptions</span>
+                            <span class="stat-value">{{ stats.today_prescriptions }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-clock"></i> Ready to process
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending Orders</span>
+                            <span class="stat-value">{{ stats.pending_orders }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-hourglass-half"></i> Awaiting dispense
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon low-stock">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Low Stock Items</span>
+                            <span class="stat-value">{{ stats.low_stock }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-exclamation-circle"></i> Reorder soon
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon revenue">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Today's Revenue</span>
+                            <span class="stat-value">₹{{ "%.2f"|format(stats.today_revenue) }}</span>
+                            <span class="stat-trend success">
+                                <i class="fas fa-arrow-up"></i> +12% from yesterday
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="charts-section">
+                    <div class="charts-row">
+                        <!-- Sales Trend Chart -->
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-line"></i> Sales Trend (Last 7 Days)</h3>
+                                <select class="chart-filter" id="salesChartFilter">
+                                    <option value="7">Last 7 days</option>
+                                    <option value="30">Last 30 days</option>
+                                    <option value="90">Last 3 months</option>
+                                </select>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="salesChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Prescription Status Chart -->
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-pie"></i> Prescription Status</h3>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="prescriptionStatusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <!-- Inventory Distribution Chart -->
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-bar"></i> Inventory by Category</h3>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="inventoryChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Monthly Performance Chart -->
+                        <div class="chart-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-bar"></i> Monthly Performance</h3>
+                            </div>
+                            <div class="chart-body">
+                                <canvas id="monthlyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions Grid -->
+                <div class="quick-actions-grid">
+                    <a href="{{ url_for('pharmacist.order_management') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-clipboard-list"></i>
+                        </div>
+                        <span>Process Orders</span>
+                    </a>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <span>Manage Inventory</span>
+                    </a>
+                    <a href="{{ url_for('pharmacist.view_bills') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <span>View Bills</span>
+                    </a>
+                    <a href="{{ url_for('pharmacist.manage_purchase_orders') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <span>Purchase Orders</span>
+                    </a>
+                </div>
+
+                <!-- Main Grid -->
+                <div class="dashboard-grid">
+                    <!-- Left Column - Recent Activity -->
+                    <div class="grid-left">
+                        <!-- Recent Orders -->
+                        <div class="content-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-history"></i> Recent Activity</h3>
+                                <a href="{{ url_for('pharmacist.order_management') }}" class="view-all">
+                                    View All <i class="fas fa-arrow-right"></i>
+                                </a>
+                            </div>
+
+                            <div class="activity-list">
+                                {% if recent_activity %}
+                                {% for activity in recent_activity %}
+                                <div class="activity-item">
+                                    <div class="activity-icon {{ activity.status|lower }}">
+                                        <i
+                                            class="fas fa-{% if activity.status == 'Pending' %}clock{% elif activity.status == 'Processing' %}spinner{% elif activity.status == 'Dispensed' %}check{% else %}file{% endif %}"></i>
+                                    </div>
+                                    <div class="activity-content">
+                                        <div class="activity-header">
+                                            <h4>{{ activity.patient_name }}</h4>
+                                            <span class="status-badge status-{{ activity.status|lower }}">
+                                                {{ activity.status }}
+                                            </span>
+                                        </div>
+                                        <p>{{ activity.medicines|truncate(50) }}</p>
+                                        <div class="activity-meta">
+                                            <span><i class="fas fa-clock"></i> {{ activity.ordered_at.strftime('%I:%M
+                                                %p') }}</span>
+                                            <span><i class="fas fa-hashtag"></i> Order #{{ activity.order_id }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <p>No recent activity</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="grid-right">
+                        <!-- Alerts Card -->
+                        <div class="alerts-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-exclamation-triangle"></i> Active Alerts</h3>
+                            </div>
+
+                            <div class="alerts-list">
+                                {% if low_stock_alerts and low_stock_alerts|length > 0 %}
+                                <div class="alert-item low-stock">
+                                    <div class="alert-icon">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    </div>
+                                    <div class="alert-content">
+                                        <h4>Low Stock Alert</h4>
+                                        <p>{{ low_stock_alerts|length }} items need reordering</p>
+                                    </div>
+                                    <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}" class="alert-link">
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                                {% endif %}
+
+                                {% if expiry_alerts and expiry_alerts|length > 0 %}
+                                <div class="alert-item expiry">
+                                    <div class="alert-icon">
+                                        <i class="fas fa-calendar-times"></i>
+                                    </div>
+                                    <div class="alert-content">
+                                        <h4>Expiry Alert</h4>
+                                        <p>{{ expiry_alerts|length }} medicines expiring soon</p>
+                                    </div>
+                                    <a href="{{ url_for('pharmacist.view_expiry_alerts') }}" class="alert-link">
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                                {% endif %}
+
+                                {% if not low_stock_alerts and not expiry_alerts %}
+                                <div class="no-alerts">
+                                    <i class="fas fa-check-circle"></i>
+                                    <p>No active alerts</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Top Medicines -->
+                        <div class="medicines-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-star"></i> Most Prescribed</h3>
+                            </div>
+
+                            <div class="medicines-list">
+                                {% if stats.top_medicines %}
+                                {% for medicine in stats.top_medicines %}
+                                <div class="medicine-item">
+                                    <div class="medicine-info">
+                                        <i class="fas fa-pills"></i>
+                                        <span>{{ medicine.medicine_name }}</span>
+                                    </div>
+                                    <span class="medicine-count">{{ medicine.count }}x</span>
+                                </div>
+                                {% endfor %}
+                                {% else %}
+                                <div class="empty-state small">
+                                    <p>No data available</p>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Monthly Performance -->
+                        <div class="performance-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-line"></i> Monthly Performance</h3>
+                            </div>
+
+                            <div class="performance-content">
+                                <div class="metric">
+                                    <span class="metric-label">This Month</span>
+                                    <span class="metric-value">{{ stats.monthly_prescriptions }}</span>
+                                    <span class="metric-unit">prescriptions</span>
+                                </div>
+
+                                <div class="progress-container">
+                                    <div class="progress-bar">
+                                        {% set percentage = (stats.today_prescriptions / stats.monthly_prescriptions *
+                                        100) if stats.monthly_prescriptions > 0 else 0 %}
+                                        <div class="progress-fill" style="width: {{ percentage }}%"></div>
+                                    </div>
+                                    <div class="progress-stats">
+                                        <span>Today: {{ stats.today_prescriptions }}</span>
+                                        <span>{{ "%.1f"|format(percentage) }}%</span>
+                                    </div>
+                                </div>
+
+                                <div class="metric-footer">
+                                    <span><i class="fas fa-calendar"></i> {{ current_date.strftime('%B %Y') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <!-- Chart Data -->
+    <script id="salesLabels" type="application/json">{{ sales_labels|tojson|safe }}</script>
+    <script id="salesValues" type="application/json">{{ sales_values|tojson|safe }}</script>
+
+    <span id="statusDispensed" style="display: none;">{{ status_data.Dispensed }}</span>
+    <span id="statusProcessing" style="display: none;">{{ status_data.Processing }}</span>
+    <span id="statusPending" style="display: none;">{{ status_data.Pending }}</span>
+    <span id="statusCancelled" style="display: none;">{{ status_data.Cancelled }}</span>
+
+    <script id="categoryLabels" type="application/json">{{ category_labels|tojson|safe }}</script>
+    <script id="categoryValues" type="application/json">{{ category_values|tojson|safe }}</script>
+
+    <script id="monthlyLabels" type="application/json">{{ monthly_labels|tojson|safe }}</script>
+    <script id="monthlyPrescriptions" type="application/json">{{ monthly_prescriptions_data|tojson|safe }}</script>
+    <script id="monthlyRevenue" type="application/json">{{ monthly_revenue_data|tojson|safe }}</script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+</body>
+
+</html>

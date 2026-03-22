@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Health Assistant | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/ai_assistant.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                         alt="Profile"
+                         onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">Main Menu</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">Medical</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">3</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">Support</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search symptoms, medications...">
+                </div>
+                
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                                     alt=""
+                                     onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Notifications Panel -->
+            <div class="notifications-panel" id="notificationsPanel">
+                <div class="panel-header">
+                    <h3>Notifications</h3>
+                    <button class="mark-read">Mark all as read</button>
+                </div>
+                <div class="panel-body">
+                    {% if notifications %}
+                        {% for notification in notifications %}
+                        <div class="notification-item">
+                            <div class="notification-icon {{ notification.type }}">
+                                <i class="fas fa-{{ notification.icon }}"></i>
+                            </div>
+                            <div class="notification-content">
+                                <h4>{{ notification.title }}</h4>
+                                <p>{{ notification.message }}</p>
+                                <span class="notification-time">{{ notification.time }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-notifications">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No new notifications</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>AI Health Assistant</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>AI Health Assistant</h1>
+                        <p>Your personal health companion, available 24/7</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                </div>
+
+                <!-- AI Assistant Container -->
+                <div class="assistant-container">
+                    <!-- Chat Header -->
+                    <div class="assistant-header">
+                        <div class="assistant-status">
+                            <div class="status-indicator online"></div>
+                            <span>Online</span>
+                        </div>
+                        <div class="assistant-info">
+                            <i class="fas fa-robot"></i>
+                            <div>
+                                <h2>MediBot AI Assistant</h2>
+                                <p>Powered by advanced medical AI</p>
+                            </div>
+                        </div>
+                        <div class="header-actions">
+                            <button class="btn-icon" onclick="clearConversation()" title="New Chat">
+                                <i class="fas fa-plus-circle"></i>
+                            </button>
+                            <button class="btn-icon" onclick="toggleInfo()" title="Information">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Info Panel (Hidden by default) -->
+                    <div class="info-panel" id="infoPanel" style="display: none;">
+                        <div class="info-section">
+                            <h4><i class="fas fa-lightbulb"></i> How to use</h4>
+                            <ul>
+                                <li>Ask about medications, symptoms, or general health tips</li>
+                                <li>Get explanations for medical terms</li>
+                                <li>Receive wellness recommendations</li>
+                                <li>Check appointment preparation guidelines</li>
+                            </ul>
+                        </div>
+                        <div class="info-section">
+                            <h4><i class="fas fa-exclamation-triangle"></i> Important</h4>
+                            <p>This AI provides general information only and is not a substitute for professional medical advice. Always consult your doctor for medical concerns.</p>
+                        </div>
+                    </div>
+
+                    <!-- Messages Area -->
+                    <div class="messages-area" id="messagesArea">
+                        <!-- Welcome Message -->
+                        <div class="message ai">
+                            <div class="message-avatar">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div class="message-content-wrapper">
+                                <div class="message-sender">AI Assistant</div>
+                                <div class="message-content">
+                                    Hello! I'm your AI health assistant. I can help answer your health questions, explain medications, provide wellness tips, and more. How can I help you today?
+                                    <span class="message-time">{{ now.strftime('%I:%M %p') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Suggested Questions -->
+                    <div class="suggested-section">
+                        <div class="suggested-title">
+                            <i class="fas fa-lightbulb"></i>
+                            <span>Suggested Questions</span>
+                        </div>
+                        <div class="suggested-grid">
+                            <button class="suggested-btn" onclick="sendSuggested('What medications am I taking?')">
+                                <i class="fas fa-pills"></i>
+                                My medications
+                            </button>
+                            <button class="suggested-btn" onclick="sendSuggested('When is my next appointment?')">
+                                <i class="fas fa-calendar-check"></i>
+                                Next appointment
+                            </button>
+                            <button class="suggested-btn" onclick="sendSuggested('How to manage blood pressure?')">
+                                <i class="fas fa-heart"></i>
+                                BP management
+                            </button>
+                            <button class="suggested-btn" onclick="sendSuggested('What should I eat for diabetes?')">
+                                <i class="fas fa-apple-alt"></i>
+                                Diabetes diet
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="chat-input-area">
+                        <div class="input-wrapper">
+                            <i class="fas fa-comment medical-icon"></i>
+                            <input type="text" 
+                                   id="messageInput" 
+                                   placeholder="Type your health question here..." 
+                                   autocomplete="off">
+                            <button onclick="sendMessage()" id="sendBtn" class="send-btn">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Disclaimer -->
+                    <div class="disclaimer">
+                        <i class="fas fa-info-circle"></i>
+                        <span>AI-generated for informational purposes only. Not a substitute for professional medical advice.</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden Input for CSRF Token (if needed) -->
+    <input type="hidden" id="csrfToken" value="{{ csrf_token() if csrf_token else '' }}">
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/ai_assistant.js') }}"></script>
+</body>
+</html>

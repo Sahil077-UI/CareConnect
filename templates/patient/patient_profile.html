@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile | CareConnect Hospital</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_profile.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                         alt="Profile"
+                         onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">Main Menu</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">Medical</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">3</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">Support</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search appointments, doctors...">
+                </div>
+                
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                                     alt=""
+                                     onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Notifications Panel -->
+            <div class="notifications-panel" id="notificationsPanel">
+                <div class="panel-header">
+                    <h3>Notifications</h3>
+                    <button class="mark-read">Mark all as read</button>
+                </div>
+                <div class="panel-body">
+                    {% if notifications %}
+                        {% for notification in notifications %}
+                        <div class="notification-item">
+                            <div class="notification-icon {{ notification.type }}">
+                                <i class="fas fa-{{ notification.icon }}"></i>
+                            </div>
+                            <div class="notification-content">
+                                <h4>{{ notification.title }}</h4>
+                                <p>{{ notification.message }}</p>
+                                <span class="notification-time">{{ notification.time }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-notifications">
+                            <i class="fas fa-bell-slash"></i>
+                            <p>No new notifications</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>My Profile</span>
+                </div>
+
+                <!-- Profile Header -->
+                <div class="profile-header">
+                    <div class="profile-header-content">
+                        <h1>My Profile</h1>
+                        <p>Manage your personal information and preferences</p>
+                    </div>
+                </div>
+
+                <!-- Profile Content -->
+                <div class="profile-grid">
+                    <!-- Left Column - Profile Picture & Summary -->
+                    <div class="profile-card-left">
+                        <div class="profile-image-section">
+                            <div class="profile-image-wrapper">
+                                <img 
+                                    src="{{ url_for('static', filename='uploads/patient_profiles/' + (patient.profile_image if patient.profile_image else 'default.png')) }}"
+                                    alt="Profile Picture"
+                                    id="profileImage"
+                                >
+                                <button class="change-photo-btn" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                            </div>
+                            <h2>{{ patient.name }}</h2>
+                            <p class="patient-id-badge">ID: PAT{{ "%05d"|format(patient.id) }}</p>
+                            <div class="profile-stats">
+                                <div class="stat">
+                                    <span class="stat-value">{{ appointments_count if appointments_count else 0 }}</span>
+                                    <span class="stat-label">Appointments</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-value">{{ prescriptions_count if prescriptions_count else 0 }}</span>
+                                    <span class="stat-label">Prescriptions</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="stat-value">{{ records_count if records_count else 0 }}</span>
+                                    <span class="stat-label">Records</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Emergency Contact Card -->
+                        <div class="emergency-contact-card">
+                            <div class="card-header">
+                                <i class="fas fa-phone-alt"></i>
+                                <h3>Emergency Contact</h3>
+                            </div>
+                            <div class="contact-info">
+                                <p><strong>Name:</strong> {{ patient.emergency_contact_name or 'Not set' }}</p>
+                                <p><strong>Phone:</strong> {{ patient.emergency_contact_phone or 'Not set' }}</p>
+                                <p><strong>Relation:</strong> {{ patient.emergency_contact_relation or 'Not set' }}</p>
+                            </div>
+                            <button class="edit-contact-btn" onclick="showEmergencyModal()">
+                                <i class="fas fa-edit"></i> Update
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - Profile Form -->
+                    <div class="profile-card-right">
+                        <form method="POST" enctype="multipart/form-data" id="profileForm">
+                            <input type="file" name="profile_image" id="fileInput" accept="image/*" style="display: none;" onchange="previewImage(this)">
+
+                            <!-- Personal Information -->
+                            <div class="form-section">
+                                <h3 class="section-title">
+                                    <i class="fas fa-user"></i>
+                                    Personal Information
+                                </h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="name">Full Name <span class="required">*</span></label>
+                                        <input type="text" id="name" name="name" value="{{ patient.name }}" required placeholder="Enter your full name">
+                                        <i class="fas fa-check-circle valid-icon"></i>
+                                    </div>
+                                </div>
+
+                                <div class="form-row two-columns">
+                                    <div class="form-group">
+                                        <label for="age">Age</label>
+                                        <input type="number" id="age" name="age" value="{{ patient.age }}" placeholder="Your age">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="gender">Gender</label>
+                                        <select id="gender" name="gender">
+                                            <option value="">Select gender</option>
+                                            <option value="Male" {% if patient.gender == 'Male' %}selected{% endif %}>Male</option>
+                                            <option value="Female" {% if patient.gender == 'Female' %}selected{% endif %}>Female</option>
+                                            <option value="Other" {% if patient.gender == 'Other' %}selected{% endif %}>Other</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="blood_group">Blood Group</label>
+                                        <select id="blood_group" name="blood_group">
+                                            <option value="">Select blood group</option>
+                                            <option value="A+" {% if patient.blood_group == 'A+' %}selected{% endif %}>A+</option>
+                                            <option value="A-" {% if patient.blood_group == 'A-' %}selected{% endif %}>A-</option>
+                                            <option value="B+" {% if patient.blood_group == 'B+' %}selected{% endif %}>B+</option>
+                                            <option value="B-" {% if patient.blood_group == 'B-' %}selected{% endif %}>B-</option>
+                                            <option value="AB+" {% if patient.blood_group == 'AB+' %}selected{% endif %}>AB+</option>
+                                            <option value="AB-" {% if patient.blood_group == 'AB-' %}selected{% endif %}>AB-</option>
+                                            <option value="O+" {% if patient.blood_group == 'O+' %}selected{% endif %}>O+</option>
+                                            <option value="O-" {% if patient.blood_group == 'O-' %}selected{% endif %}>O-</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Contact Information -->
+                            <div class="form-section">
+                                <h3 class="section-title">
+                                    <i class="fas fa-phone-alt"></i>
+                                    Contact Information
+                                </h3>
+                                <div class="form-row two-columns">
+                                    <div class="form-group">
+                                        <label for="phone">Phone Number <span class="required">*</span></label>
+                                        <input type="tel" id="phone" name="phone" value="{{ patient.phone }}" required placeholder="Your phone number">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="email">Email Address</label>
+                                        <input type="email" id="email" value="{{ patient.email }}" readonly class="readonly-field">
+                                        <small class="field-note">Email cannot be changed</small>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="address">Address</label>
+                                        <textarea id="address" name="address" rows="3" placeholder="Your full address">{{ patient.address }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Emergency Contact (Form Section) -->
+                            <div class="form-section">
+                                <h3 class="section-title">
+                                    <i class="fas fa-shield-alt"></i>
+                                    Emergency Contact
+                                </h3>
+                                <div class="form-row two-columns">
+                                    <div class="form-group">
+                                        <label for="emergency_name">Contact Name</label>
+                                        <input type="text" id="emergency_name" name="emergency_contact_name" value="{{ patient.emergency_contact_name }}" placeholder="Emergency contact person">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="emergency_phone">Contact Phone</label>
+                                        <input type="tel" id="emergency_phone" name="emergency_contact_phone" value="{{ patient.emergency_contact_phone }}" placeholder="Emergency phone number">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="emergency_relation">Relationship</label>
+                                        <input type="text" id="emergency_relation" name="emergency_contact_relation" value="{{ patient.emergency_contact_relation }}" placeholder="e.g., Spouse, Parent, Friend">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Medical Information -->
+                            <div class="form-section">
+                                <h3 class="section-title">
+                                    <i class="fas fa-notes-medical"></i>
+                                    Medical Information
+                                </h3>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="allergies">Allergies</label>
+                                        <textarea id="allergies" name="allergies" rows="2" placeholder="List any allergies (separate with commas)">{{ patient.allergies }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="chronic_conditions">Chronic Conditions</label>
+                                        <textarea id="chronic_conditions" name="chronic_conditions" rows="2" placeholder="List any chronic conditions">{{ patient.chronic_conditions }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="medications">Current Medications</label>
+                                        <textarea id="medications" name="medications" rows="2" placeholder="List current medications">{{ patient.medications }}</textarea>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Form Actions -->
+                            <div class="form-actions">
+                                <button type="button" class="btn-secondary" onclick="resetForm()">
+                                    <i class="fas fa-undo"></i> Reset
+                                </button>
+                                <button type="submit" class="btn-primary">
+                                    <i class="fas fa-save"></i> Save Changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Emergency Contact Modal -->
+    <div class="modal" id="emergencyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Update Emergency Contact</h3>
+                <button class="modal-close" onclick="hideEmergencyModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="emergencyForm">
+                    <div class="form-group">
+                        <label for="modal_emergency_name">Contact Name</label>
+                        <input type="text" id="modal_emergency_name" value="{{ patient.emergency_contact_name }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="modal_emergency_phone">Contact Phone</label>
+                        <input type="tel" id="modal_emergency_phone" value="{{ patient.emergency_contact_phone }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="modal_emergency_relation">Relationship</label>
+                        <input type="text" id="modal_emergency_relation" value="{{ patient.emergency_contact_relation }}">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="hideEmergencyModal()">Cancel</button>
+                <button class="btn-primary" onclick="updateEmergencyContact()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/patient_profile.js') }}"></script>
+</body>
+</html>

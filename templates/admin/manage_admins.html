@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Administrators - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/manage_admins.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                                {% if stats and stats.total_patients %}
+                                <span class="nav-badge">{{ stats.total_patients }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                                {% if stats and stats.total_doctors %}
+                                <span class="nav-badge">{{ stats.total_doctors }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                                {% if stats and stats.total_pharmacists %}
+                                <span class="nav-badge">{{ stats.total_pharmacists }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                                {% if stats and stats.total_admins %}
+                                <span class="nav-badge">{{ stats.total_admins }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                                {% if stats and stats.pending_appointments %}
+                                <span class="nav-badge warning">{{ stats.pending_appointments }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                                {% if stats and stats.low_stock_items %}
+                                <span class="nav-badge danger">{{ stats.low_stock_items }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin() or has_permission('support', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('audit_logs', 'view') and is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('settings', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchAdmins" placeholder="Search admins by name, email or role...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Manage Administrators</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-users-cog"></i> Manage Administrators</h1>
+                        <p>Create, edit, and manage admin accounts and permissions</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAdminModal">
+                            <i class="fas fa-user-plus"></i> Add New Admin
+                        </button>
+                        <a href="{{ url_for('admin.manage_roles') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-shield-alt"></i> Manage Roles
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-users-cog"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Admins</span>
+                            <span class="stat-value" id="totalAdmins">{{ admins|length }}</span>
+                            <span class="stat-trend">Registered in system</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon active">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Active Admins</span>
+                            <span class="stat-value" id="activeAdmins">{{ admins|selectattr('is_active', 'equalto', 1)|list|length }}</span>
+                            <span class="stat-trend">Currently active</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon inactive">
+                            <i class="fas fa-user-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Inactive Admins</span>
+                            <span class="stat-value" id="inactiveAdmins">{{ admins|selectattr('is_active', 'equalto', 0)|list|length }}</span>
+                            <span class="stat-trend">Not active</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon roles">
+                            <i class="fas fa-tags"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Admin Roles</span>
+                            <span class="stat-value" id="totalRoles">{{ roles|length }}</span>
+                            <span class="stat-trend">Permission groups</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Box -->
+                <div class="filter-box">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by name or email...">
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" id="roleFilter">
+                                <option value="">All Roles</option>
+                                {% for role in roles %}
+                                <option value="{{ role.role_name }}">{{ role.role_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <select class="form-select" id="statusFilter">
+                                <option value="">All Status</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="locked">Locked</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" onclick="applyFilters()">
+                                <i class="fas fa-filter"></i> Apply
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                                <i class="fas fa-redo"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admins Table -->
+                <div class="table-container">
+                    <h5><i class="fas fa-table"></i> Administrator Records</h5>
+                    <table id="adminsTable" class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Admin</th>
+                                <th>Role</th>
+                                <th>Contact</th>
+                                <th>Department</th>
+                                <th>Last Login</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for admin_user in admins %}
+                            <tr data-id="{{ admin_user.id }}" data-role="{{ admin_user.role_name }}" data-status="{% if admin_user.is_locked %}locked{% elif admin_user.is_active %}active{% else %}inactive{% endif %}">
+                                <td>#{{ admin_user.id }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if admin_user.profile_image %}
+                                        <img src="{{ url_for('static', filename=admin_user.profile_image) }}" class="admin-avatar me-2" alt="{{ admin_user.name }}">
+                                        {% else %}
+                                        <div class="default-avatar me-2">{{ admin_user.name[:1] }}</div>
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">{{ admin_user.name }}</div>
+                                            <small class="text-muted">{{ admin_user.email }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% set role_class = 'role-' + admin_user.role_name|lower|replace(' ', '-') %}
+                                    <span class="role-badge {{ role_class }}">{{ admin_user.role_name }}</span>
+                                </td>
+                                <td>
+                                    {{ admin_user.phone or 'N/A' }}<br>
+                                    <small class="text-muted">{{ admin_user.email }}</small>
+                                </td>
+                                <td>{{ admin_user.department or 'N/A' }}</td>
+                                <td>
+                                    {% if admin_user.last_login %}
+                                    {{ admin_user.last_login.strftime('%Y-%m-%d %H:%M') }}
+                                    {% else %}
+                                    <span class="text-muted">Never</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if admin_user.is_locked %}
+                                    <span class="status-badge status-locked">
+                                        <i class="fas fa-lock"></i> Locked
+                                    </span>
+                                    {% elif admin_user.is_active %}
+                                    <span class="status-badge status-active">
+                                        <i class="fas fa-check-circle"></i> Active
+                                    </span>
+                                    {% else %}
+                                    <span class="status-badge status-inactive">
+                                        <i class="fas fa-times-circle"></i> Inactive
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-info" onclick="viewAdmin({{ admin_user.id }})" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-warning" onclick="editAdmin({{ admin_user.id }})" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        {% if admin_user.is_locked %}
+                                        <button class="btn btn-success" onclick="unlockAdmin({{ admin_user.id }})" title="Unlock">
+                                            <i class="fas fa-unlock"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button class="btn {% if admin_user.is_active %}btn-danger{% else %}btn-success{% endif %}" 
+                                                onclick="toggleStatus({{ admin_user.id }})" 
+                                                title="{% if admin_user.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                            <i class="fas {% if admin_user.is_active %}fa-ban{% else %}fa-check{% endif %}"></i>
+                                        </button>
+                                        {% if admin_user.id != session['admin_id'] %}
+                                        <button class="btn btn-danger" onclick="deleteAdmin({{ admin_user.id }})" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Admin Modal -->
+    <div class="modal fade" id="addAdminModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-user-plus"></i> Create New Admin Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addAdminForm" action="{{ url_for('admin.create_admin_account') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="name" required placeholder="Enter full name">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" name="email" required placeholder="admin@hospital.com">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" placeholder="+91 9876543210">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Password <span class="text-danger">*</span></label>
+                                <input type="password" class="form-control" name="password" required minlength="6" placeholder="Minimum 6 characters">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Role <span class="text-danger">*</span></label>
+                                <select class="form-select" name="role_id" required>
+                                    <option value="">Select Role</option>
+                                    {% for role in roles %}
+                                    <option value="{{ role.id }}">{{ role.role_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Department</label>
+                                <input type="text" class="form-control" name="department" placeholder="e.g., Administration, IT">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Admin</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Admin Modal -->
+    <div class="modal fade" id="editAdminModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Admin Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editAdminForm" method="POST">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" name="name" id="edit_name" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" id="edit_email" readonly disabled>
+                                <small class="text-muted">Email cannot be changed</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" id="edit_phone">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Role</label>
+                                <select class="form-select" name="role_id" id="edit_role_id" required>
+                                    {% for role in roles %}
+                                    <option value="{{ role.id }}">{{ role.role_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Department</label>
+                                <input type="text" class="form-control" name="department" id="edit_department">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="form-check mt-4">
+                                    <input class="form-check-input" type="checkbox" name="is_active" id="edit_is_active">
+                                    <label class="form-check-label" for="edit_is_active">
+                                        Account Active
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="editAdminForm" class="btn btn-primary">Update Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Admin Modal -->
+    <div class="modal fade" id="viewAdminModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-user-shield"></i> Admin Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="viewAdminDetails">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var hasEdit = {{ 'true' if has_edit else 'false' }};
+        var hasDelete = {{ 'true' if has_delete else 'false' }};
+        var hasCreate = {{ 'true' if has_create else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/manage_admins.js') }}"></script>
+</body>
+</html>

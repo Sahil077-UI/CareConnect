@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Medicines | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/order_medicine.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                         alt="Profile"
+                         onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">MEDICAL</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">3</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">SUPPORT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medicines...">
+                </div>
+                
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                                     alt=""
+                                     onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('patient.patient_prescriptions') }}">My Prescriptions</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Order Medicines</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Order Medicines</h1>
+                        <p>Review and confirm your medicine order</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                </div>
+
+                {% if medicines %}
+                <!-- Order Summary Card -->
+                <div class="order-summary-card">
+                    <div class="summary-header">
+                        <div class="prescription-info">
+                            <i class="fas fa-prescription"></i>
+                            <div>
+                                <h3>Prescription #{{ prescription_id }}</h3>
+                                <p>Dr. {{ doctor_name }}</p>
+                            </div>
+                        </div>
+                        <div class="order-date">
+                            <i class="far fa-calendar-alt"></i>
+                            <span>{{ current_date }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Medicines Table -->
+                <div class="medicines-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-pills"></i>
+                            <h3>Medicines to Order</h3>
+                        </div>
+                        <span class="item-count">{{ medicines|length }} items</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="medicines-table">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Dosage</th>
+                                    <th>Duration</th>
+                                    <th>Quantity</th>
+                                    <th>Price</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in medicines %}
+                                <tr>
+                                    <td>
+                                        <div class="medicine-info">
+                                            <i class="fas fa-capsules"></i>
+                                            <span>{{ m.medicine_name }}</span>
+                                        </div>
+                                    </td>
+                                    <td>{{ m.dosage }}</td>
+                                    <td>{{ m.duration }}</td>
+                                    <td>
+                                        <div class="quantity-control">
+                                            <button class="qty-btn" onclick="decreaseQty(this)">-</button>
+                                            <input type="number" class="qty-input" value="1" min="1" max="10" onchange="updateTotal(this)">
+                                            <button class="qty-btn" onclick="increaseQty(this)">+</button>
+                                        </div>
+                                    </td>
+                                    <td class="price">₹{{ m.price or '150' }}</td>
+                                    <td class="total-price">₹{{ m.price or '150' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="5" class="text-right">Subtotal:</td>
+                                    <td class="subtotal">₹{{ subtotal or '750' }}</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="text-right">Delivery Charge:</td>
+                                    <td class="delivery-charge">₹50</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="text-right total-label">Total Amount:</td>
+                                    <td class="grand-total">₹{{ (subtotal|int + 50) if subtotal else '800' }}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Delivery Address Card -->
+                <div class="address-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <h3>Delivery Address</h3>
+                        </div>
+                        <button class="edit-btn" onclick="editAddress()">
+                            <i class="fas fa-edit"></i> Change
+                        </button>
+                    </div>
+                    <div class="address-content">
+                        <div class="address-details">
+                            <p><strong>{{ session.patient_name }}</strong></p>
+                            <p>{{ patient_address or '123, Healthcare Avenue, Medical District' }}</p>
+                            <p>Phone: {{ patient_phone or '+91 9876543210' }}</p>
+                        </div>
+                        <div class="address-type">
+                            <span class="badge-home">Home</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Method Card -->
+                <div class="payment-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <i class="fas fa-credit-card"></i>
+                            <h3>Payment Method</h3>
+                        </div>
+                    </div>
+                    <div class="payment-options">
+                        <label class="payment-option">
+                            <input type="radio" name="payment" value="online" checked>
+                            <span class="payment-details">
+                                <i class="fas fa-credit-card"></i>
+                                <strong>Online Payment</strong>
+                                <small>Credit/Debit Card, UPI, Net Banking</small>
+                            </span>
+                        </label>
+                        <label class="payment-option">
+                            <input type="radio" name="payment" value="cod">
+                            <span class="payment-details">
+                                <i class="fas fa-money-bill-wave"></i>
+                                <strong>Cash on Delivery</strong>
+                                <small>Pay when you receive</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="action-bar">
+                    <a href="{{ url_for('patient.patient_prescriptions') }}" class="btn-secondary">
+                        <i class="fas fa-arrow-left"></i>
+                        Back
+                    </a>
+                    
+                    <a href="{{ url_for('patient.order_medicines', prescription_id=prescription_id) }}" class="btn-primary" onclick="return confirmOrder(event)">
+                        <i class="fas fa-check-circle"></i>
+                        Confirm Order
+                    </a>
+                </div>
+
+                {% else %}
+                <!-- Empty State -->
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-pills"></i>
+                    </div>
+                    <h3>No Medicines Available</h3>
+                    <p>This prescription doesn't have any medicines to order.</p>
+                    <a href="{{ url_for('patient.patient_prescriptions') }}" class="btn-primary">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to Prescriptions
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/order_medicine.js') }}"></script>
+</body>
+</html>

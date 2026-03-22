@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Logs - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <!-- Flatpickr -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/audit_logs.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                            </a>
+                        </li>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_roles') }}">
+                                <i class="fas fa-shield-alt"></i>
+                                <span>Roles</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        <li class="active">
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search audit logs...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Audit Logs</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-history"></i> Audit Logs</h1>
+                        <p>Track all admin activities and system events</p>
+                    </div>
+                    <div>
+                        {% if can_export %}
+                        <button class="btn btn-outline-secondary" onclick="exportLogs()">
+                            <i class="fas fa-download"></i> Export Logs
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-outline-secondary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Logs</span>
+                            <span class="stat-value">{{ total_count }}</span>
+                            <span class="stat-trend">All time</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon login">
+                            <i class="fas fa-sign-in-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Logins</span>
+                            <span class="stat-value">{{ logs|selectattr('activity_type', 'equalto', 'LOGIN')|list|length }}</span>
+                            <span class="stat-trend">User logins</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon create">
+                            <i class="fas fa-plus-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Creations</span>
+                            <span class="stat-value">{{ logs|selectattr('activity_type', 'in', ['CREATE_ADMIN', 'CREATE_USER', 'CREATE_DOCTOR', 'CREATE_PATIENT'])|list|length }}</span>
+                            <span class="stat-trend positive">New records</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon delete">
+                            <i class="fas fa-trash-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Deletions</span>
+                            <span class="stat-value">{{ logs|selectattr('activity_type', 'in', ['DELETE_ADMIN', 'DELETE_USER', 'DELETE_DOCTOR', 'DELETE_PATIENT'])|list|length }}</span>
+                            <span class="stat-trend negative">Removed records</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Box -->
+                <div class="filter-box">
+                    <form id="filterForm" method="GET" action="{{ url_for('admin.view_audit_logs') }}">
+                        <div class="row g-3">
+                            {% if admins %}
+                            <div class="col-md-2">
+                                <label class="form-label">Admin</label>
+                                <select class="form-select" name="admin_id" id="adminFilter">
+                                    <option value="">All Admins</option>
+                                    {% for admin_user in admins %}
+                                    <option value="{{ admin_user.id }}" {% if selected_admin_id|int == admin_user.id %}selected{% endif %}>
+                                        {{ admin_user.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            {% endif %}
+                            
+                            <div class="col-md-2">
+                                <label class="form-label">Activity Type</label>
+                                <select class="form-select" name="activity_type" id="activityFilter">
+                                    <option value="">All Activities</option>
+                                    {% for type in activity_types %}
+                                    <option value="{{ type }}" {% if selected_activity_type == type %}selected{% endif %}>
+                                        {{ type|replace('_', ' ')|title }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-md-2">
+                                <label class="form-label">Start Date</label>
+                                <input type="text" class="form-control datepicker" name="start_date" id="startDate" placeholder="Start Date" value="{{ start_date }}">
+                            </div>
+                            
+                            <div class="col-md-2">
+                                <label class="form-label">End Date</label>
+                                <input type="text" class="form-control datepicker" name="end_date" id="endDate" placeholder="End Date" value="{{ end_date }}">
+                            </div>
+                            
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-filter"></i> Apply
+                                </button>
+                            </div>
+                            
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                                    <i class="fas fa-redo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Logs List -->
+                <div class="logs-container">
+                    <div class="logs-header">
+                        <h5><i class="fas fa-list"></i> Activity Logs</h5>
+                        <span class="logs-count">{{ total_count }} entries</span>
+                    </div>
+                    
+                    <div class="logs-list" id="logsList">
+                        {% if logs %}
+                            {% for log in logs %}
+                            {% set log_type = log.activity_type|lower %}
+                            {% set type_class = 'login' if 'login' in log_type else 'logout' if 'logout' in log_type else 'create' if 'create' in log_type else 'update' if 'update' in log_type or 'edit' in log_type else 'delete' if 'delete' in log_type else 'export' if 'export' in log_type else 'other' %}
+                            
+                            <div class="log-card log-{{ type_class }}">
+                                <div class="log-icon log-icon-{{ type_class }}">
+                                    <i class="fas fa-{{ 'sign-in-alt' if 'login' in log_type else 'sign-out-alt' if 'logout' in log_type else 'plus-circle' if 'create' in log_type else 'edit' if 'update' in log_type or 'edit' in log_type else 'trash-alt' if 'delete' in log_type else 'download' if 'export' in log_type else 'history' }}"></i>
+                                </div>
+                                
+                                <div class="log-content">
+                                    <div class="log-header">
+                                        <div class="log-user">
+                                            {% if log.admin_name %}
+                                            <div class="user-avatar-sm">
+                                                {{ log.admin_name[:1] }}
+                                            </div>
+                                            <span class="user-name">{{ log.admin_name }}</span>
+                                            {% else %}
+                                            <div class="user-avatar-sm">
+                                                <i class="fas fa-robot"></i>
+                                            </div>
+                                            <span class="user-name">System</span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="log-badge log-badge-{{ type_class }}">{{ log.activity_type|replace('_', ' ') }}</span>
+                                    </div>
+                                    
+                                    <div class="log-description">{{ log.description }}</div>
+                                    
+                                    <div class="log-meta">
+                                        <span class="log-time">
+                                            <i class="fas fa-clock"></i>
+                                            {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else 'N/A' }}
+                                        </span>
+                                        
+                                        {% if log.ip_address %}
+                                        <span class="log-ip">
+                                            <i class="fas fa-network-wired"></i> {{ log.ip_address }}
+                                        </span>
+                                        {% endif %}
+                                        
+                                        {% if log.user_agent %}
+                                        <span class="log-user-agent" title="{{ log.user_agent }}">
+                                            <i class="fas fa-globe"></i>
+                                            {{ log.user_agent[:50] }}{% if log.user_agent|length > 50 %}...{% endif %}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            <!-- Pagination -->
+                            {% if total_pages > 1 %}
+                            <nav class="mt-4">
+                                <ul class="pagination justify-content-center">
+                                    <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                                        <a class="page-link" href="{{ url_for('admin.view_audit_logs', page=page-1, admin_id=selected_admin_id, activity_type=selected_activity_type, start_date=start_date, end_date=end_date) }}">
+                                            <i class="fas fa-chevron-left"></i> Previous
+                                        </a>
+                                    </li>
+                                    {% for p in range(1, total_pages + 1) %}
+                                    <li class="page-item {% if p == page %}active{% endif %}">
+                                        <a class="page-link" href="{{ url_for('admin.view_audit_logs', page=p, admin_id=selected_admin_id, activity_type=selected_activity_type, start_date=start_date, end_date=end_date) }}">{{ p }}</a>
+                                    </li>
+                                    {% endfor %}
+                                    <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                                        <a class="page-link" href="{{ url_for('admin.view_audit_logs', page=page+1, admin_id=selected_admin_id, activity_type=selected_activity_type, start_date=start_date, end_date=end_date) }}">
+                                            Next <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                            {% endif %}
+                            
+                        {% else %}
+                            <div class="empty-state">
+                                <i class="fas fa-history"></i>
+                                <h5>No Audit Logs Found</h5>
+                                <p class="text-muted">Try adjusting your filters or check back later</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var canExport = {{ 'true' if can_export else 'false' }};
+        var isSuperAdmin = {{ 'true' if is_super_admin else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/audit_logs.js') }}"></script>
+</body>
+</html>

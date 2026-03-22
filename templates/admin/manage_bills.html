@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Bills - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <!-- Flatpickr -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/manage_bills.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;" {% endif
+                        %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                                {% if stats and stats.total_patients %}
+                                <span class="nav-badge">{{ stats.total_patients }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                                {% if stats and stats.total_doctors %}
+                                <span class="nav-badge">{{ stats.total_doctors }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                                {% if stats and stats.total_pharmacists %}
+                                <span class="nav-badge">{{ stats.total_pharmacists }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% if is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                                {% if stats and stats.total_admins %}
+                                <span class="nav-badge">{{ stats.total_admins }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                                {% if stats and stats.pending_appointments %}
+                                <span class="nav-badge warning">{{ stats.pending_appointments }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                                {% if stats and stats.low_stock_items %}
+                                <span class="nav-badge danger">{{ stats.low_stock_items }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin() or has_permission('support', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('audit_logs', 'view') and is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('settings', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search bills, patients or pharmacists...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image
+                                    %}style="display: none;" {% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin'
+                                }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Billing Management</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-file-invoice-dollar"></i> Billing Management</h1>
+                        <p>View and manage pharmacy bills and payments</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-outline-secondary" onclick="exportBills()">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Today's Summary Cards -->
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-icon">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="summary-content">
+                            <span class="summary-label">Today's Bills</span>
+                            <span class="summary-value">{{ today_sales.total_bills if today_sales else 0 }}</span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-icon revenue">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="summary-content">
+                            <span class="summary-label">Today's Revenue</span>
+                            <span class="summary-value">₹{{ "%.2f"|format(today_sales.total_revenue|float) if
+                                today_sales else 0 }}</span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-icon collected">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="summary-content">
+                            <span class="summary-label">Collected</span>
+                            <span class="summary-value text-success">₹{{ "%.2f"|format(today_sales.paid_amount|float) if
+                                today_sales else 0 }}</span>
+                        </div>
+                    </div>
+
+                    <div class="summary-card">
+                        <div class="summary-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="summary-content">
+                            <span class="summary-label">Pending</span>
+                            <span class="summary-value text-warning">₹{{ "%.2f"|format((today_sales.total_revenue|float
+                                - today_sales.paid_amount|float)) if today_sales else 0 }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Bills</span>
+                            <span class="stat-value">{{ total_count }}</span>
+                            <span class="stat-trend">All time</span>
+                        </div>
+                        <a href="#" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon paid">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Paid Bills</span>
+                            <span class="stat-value">{{ bills|selectattr('payment_status', 'equalto',
+                                'Paid')|list|length }}</span>
+                            <span class="stat-trend positive">Completed</span>
+                        </div>
+                        <a href="?status=Paid" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending Bills</span>
+                            <span class="stat-value">{{ bills|selectattr('payment_status', 'equalto',
+                                'Pending')|list|length }}</span>
+                            <span class="stat-trend warning">Awaiting payment</span>
+                        </div>
+                        <a href="?status=Pending" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon revenue">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Revenue</span>
+                            <span class="stat-value">₹{{ "%.2f"|format(bills|sum(attribute='final_amount')|float)
+                                }}</span>
+                            <span class="stat-trend positive">All time</span>
+                        </div>
+                        <a href="#" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Filter Box -->
+                <div class="filter-box">
+                    <form id="filterForm" method="GET" action="{{ url_for('admin.manage_bills') }}">
+                        <div class="row g-3">
+                            <div class="col-md-2">
+                                <label class="form-label">Search</label>
+                                <input type="text" class="form-control" name="search" id="searchInput"
+                                    placeholder="Bill # or Patient..." value="{{ request.args.get('search', '') }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" name="status" id="statusFilter">
+                                    <option value="">All Status</option>
+                                    <option value="Paid" {% if request.args.get('status')=='Paid' %}selected{% endif %}>
+                                        Paid</option>
+                                    <option value="Pending" {% if request.args.get('status')=='Pending' %}selected{%
+                                        endif %}>Pending</option>
+                                    <option value="Partially Paid" {% if request.args.get('status')=='Partially Paid'
+                                        %}selected{% endif %}>Partially Paid</option>
+                                    <option value="Cancelled" {% if request.args.get('status')=='Cancelled' %}selected{%
+                                        endif %}>Cancelled</option>
+                                    <option value="Refunded" {% if request.args.get('status')=='Refunded' %}selected{%
+                                        endif %}>Refunded</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">From Date</label>
+                                <input type="text" class="form-control datepicker" name="date_from" id="dateFrom"
+                                    placeholder="From Date" value="{{ request.args.get('date_from', '') }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">To Date</label>
+                                <input type="text" class="form-control datepicker" name="date_to" id="dateTo"
+                                    placeholder="To Date" value="{{ request.args.get('date_to', '') }}">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-filter"></i> Apply
+                                </button>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">
+                                    <i class="fas fa-redo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bills Table -->
+                <div class="table-container">
+                    <h5><i class="fas fa-table"></i> Bills List</h5>
+                    <table id="billsTable" class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Bill #</th>
+                                <th>Date</th>
+                                <th>Patient</th>
+                                <th>Pharmacist</th>
+                                <th>Items</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for bill in bills %}
+                            <tr data-id="{{ bill.id }}" data-status="{{ bill.payment_status }}">
+                                <td>
+                                    <span class="bill-number">{{ bill.bill_number }}</span>
+                                </td>
+                                <td>
+                                    <div class="bill-date">{{ bill.created_at.strftime('%d-%m-%Y') if bill.created_at
+                                        else 'N/A' }}</div>
+                                    <small class="text-muted">{{ bill.created_at.strftime('%H:%M') if bill.created_at
+                                        else '' }}</small>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="patient-avatar-sm">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold">{{ bill.patient_name }}</div>
+                                            <small class="text-muted">ID: #{{ bill.patient_id }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ bill.pharmacist_name }}</td>
+                                <td>
+                                    <span class="item-count">{{ bill.item_count }} items</span>
+                                </td>
+                                <td>
+                                    <strong>₹{{ "%.2f"|format(bill.final_amount|float) }}</strong>
+                                </td>
+                                <td>
+                                    {% if bill.payment_status == 'Paid' %}
+                                    <span class="status-badge status-paid">Paid</span>
+
+                                    {% elif bill.payment_status == 'Pending' %}
+                                    <span class="status-badge status-pending">Pending</span>
+
+                                    {% elif bill.payment_status == 'Partially Paid' %}
+                                    <span class="status-badge status-partial">Partial</span>
+
+                                    {% elif bill.payment_status == 'Cancelled' %}
+                                    {# Check if this was a refund by looking at notes #}
+                                    {% if bill.notes and 'Refunded' in bill.notes %}
+                                    <span class="status-badge status-refunded">Refunded</span>
+                                    {% else %}
+                                    <span class="status-badge status-cancelled">Cancelled</span>
+                                    {% endif %}
+
+                                    {% else %}
+                                    <span class="status-badge">{{ bill.payment_status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-info" onclick="viewBill({{ bill.id }})"
+                                            title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        {% if has_edit and bill.payment_status != 'Paid' and bill.payment_status !=
+                                        'Cancelled' %}
+                                        <button class="btn btn-warning" onclick="editBill({{ bill.id }})" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        {% endif %}
+                                        {% if has_refund and bill.payment_status == 'Paid' %}
+                                        <button class="btn btn-secondary" onclick="refundBill({{ bill.id }})"
+                                            title="Refund">
+                                            <i class="fas fa-undo-alt"></i>
+                                        </button>
+                                        {% endif %}
+                                        <button class="btn btn-primary" onclick="printBill({{ bill.id }})"
+                                            title="Print">
+                                            <i class="fas fa-print"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="empty-state">
+                                        <i class="fas fa-file-invoice"></i>
+                                        <h5>No Bills Found</h5>
+                                        <p class="text-muted">Try adjusting your filters</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                {% if total_pages > 1 %}
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                            <a class="page-link"
+                                href="{{ url_for('admin.manage_bills', page=page-1, status=request.args.get('status', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </a>
+                        </li>
+                        {% for p in range(1, total_pages + 1) %}
+                        <li class="page-item {% if p == page %}active{% endif %}">
+                            <a class="page-link"
+                                href="{{ url_for('admin.manage_bills', page=p, status=request.args.get('status', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">{{
+                                p }}</a>
+                        </li>
+                        {% endfor %}
+                        <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                            <a class="page-link"
+                                href="{{ url_for('admin.manage_bills', page=page+1, status=request.args.get('status', ''), date_from=request.args.get('date_from', ''), date_to=request.args.get('date_to', '')) }}">
+                                Next <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <!-- View Bill Modal -->
+    <div class="modal fade" id="viewBillModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-file-invoice"></i> Bill Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="billDetails">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="printCurrentBill()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Payment Modal -->
+    <div class="modal fade" id="updatePaymentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-credit-card"></i> Update Payment</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="updatePaymentForm">
+                        <div class="mb-3">
+                            <label class="form-label">Payment Status</label>
+                            <select class="form-select" id="payment_status" required>
+                                <option value="Paid">Paid</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Partially Paid">Partially Paid</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" id="payment_method">
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Insurance">Insurance</option>
+                                <option value="Online">Online</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-info" onclick="savePaymentUpdate()">Update Payment</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Refund Modal -->
+    <div class="modal fade" id="refundModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title"><i class="fas fa-undo-alt"></i> Process Refund</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="refundForm">
+                        <div class="mb-3">
+                            <label class="form-label">Refund Amount (₹) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" class="form-control" id="refund_amount" required>
+                            <small class="text-muted">Maximum refund amount is the bill total</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Reason for Refund <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="refund_reason" rows="3"
+                                placeholder="e.g., Wrong medicine, Patient cancelled, etc." required></textarea>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <small>After refund, the bill status will show as <strong>Refunded</strong> in the
+                                UI.</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" onclick="processRefund()">
+                        <i class="fas fa-undo-alt"></i> Process Refund
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var hasEdit = {{ 'true' if has_edit else 'false' }};
+        var hasRefund = {{ 'true' if has_refund else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/manage_bills.js') }}"></script>
+</body>
+
+</html>

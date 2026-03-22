@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase Orders | CareConnect Pharmacy</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/purchase_orders.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search purchase orders...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% set pending_count = orders|selectattr('status', 'equalto', 'PENDING')|list|length %}
+                        {% if pending_count > 0 %}
+                        <span class="notification-badge">{{ pending_count }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Purchase Orders</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Purchase Orders</h1>
+                        <p>Create and manage medicine purchase orders from suppliers</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                            <i class="fas fa-plus"></i> New Order
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                {% set pending_count = orders|selectattr('status', 'equalto', 'PENDING')|list|length %}
+                {% set ordered_count = orders|selectattr('status', 'equalto', 'ORDERED')|list|length %}
+                {% set received_count = orders|selectattr('status', 'equalto', 'RECEIVED')|list|length %}
+                {% set total_value = orders|sum(attribute='total_amount') %}
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Orders</span>
+                            <span class="stat-value">{{ total_orders }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-line"></i> All time
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending</span>
+                            <span class="stat-value">{{ pending_count }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-hourglass-half"></i> Awaiting approval
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon ordered">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">In Transit</span>
+                            <span class="stat-value">{{ ordered_count }}</span>
+                            <span class="stat-trend info">
+                                <i class="fas fa-shipping-fast"></i> On the way
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon received">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Received</span>
+                            <span class="stat-value">{{ received_count }}</span>
+                            <span class="stat-trend success">
+                                <i class="fas fa-box-open"></i> Completed
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon value">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Value</span>
+                            <span class="stat-value">₹{{ "%.2f"|format(total_value) }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-calculator"></i> Active orders only
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reorder Suggestions (if any low stock items) -->
+                {% if low_stock_items and low_stock_items|length > 0 %}
+                <div class="suggestion-card">
+                    <div class="suggestion-header">
+                        <i class="fas fa-lightbulb"></i>
+                        <h3>Reorder Suggestions</h3>
+                    </div>
+                    <div class="suggestion-body">
+                        <p>{{ low_stock_items|length }} item(s) are low in stock and may need reordering</p>
+                        <div class="suggestion-items">
+                            {% for item in low_stock_items[:4] %}
+                            <div class="suggestion-item">
+                                <i class="fas fa-pills"></i>
+                                <span>{{ item.medicine_name }}</span>
+                                <small>Stock: {{ item.quantity }} (Threshold: {{ item.low_stock_threshold }})</small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="suggestion-footer">
+                        <button class="btn-primary" onclick="createOrderFromSuggestions()">
+                            <i class="fas fa-magic"></i> Auto-create Order
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Orders</h3>
+                    </div>
+
+                    <div class="filter-body">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchOrders"
+                                placeholder="Search by order number, supplier, or medicine...">
+                        </div>
+                        <div class="filter-group">
+                            <select id="statusFilter" class="filter-select">
+                                <option value="">All Status</option>
+                                <option value="DRAFT">Draft</option>
+                                <option value="PENDING">Pending</option>
+                                <option value="ORDERED">Ordered</option>
+                                <option value="RECEIVED">Received</option>
+                                <option value="CANCELLED">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="supplier-chips">
+                        <span class="filter-chip active" onclick="filterBySupplier('all')">
+                            <i class="fas fa-truck"></i> All Suppliers
+                        </span>
+                        {% for supplier in suppliers|unique(attribute='name') %}
+                        <span class="filter-chip" onclick="filterBySupplier('{{ supplier.name|lower }}')">
+                            {{ supplier.name }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Orders List -->
+                <div class="orders-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-list"></i> All Purchase Orders</h3>
+                        <span class="badge">{{ orders|length }} total</span>
+                    </div>
+
+                    {% if orders %}
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order Details</th>
+                                    <th>Supplier</th>
+                                    <th>Items</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr class="order-row" data-status="{{ order.status }}"
+                                    data-supplier="{{ order.supplier_name|lower }}"
+                                    data-number="{{ order.order_number|lower }}">
+                                    <td>
+                                        <div class="order-number">{{ order.order_number }}</div>
+                                        <div class="order-date">
+                                            <i class="far fa-calendar-alt"></i>
+                                            {{ order.order_date or order.created_at.strftime('%d %b %Y') }}
+                                        </div>
+                                        {% if order.expected_delivery %}
+                                        <div class="delivery-date">
+                                            <i class="fas fa-truck"></i>
+                                            Expected: {{ order.expected_delivery.strftime('%d %b %Y') }}
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="supplier-info">
+                                            <span class="supplier-name">{{ order.supplier_name }}</span>
+                                            {% if order.supplier_phone %}
+                                            <small>{{ order.supplier_phone }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="item-count">{{ order.item_count or 0 }} items</span>
+                                        {% if order.notes %}
+                                        <div class="order-notes">
+                                            <i class="fas fa-sticky-note"></i>
+                                            <span>{{ order.notes|truncate(20) }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="order-amount">₹{{ "%.2f"|format(order.total_amount) }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="order-status">
+                                            <span class="status-badge status-{{ order.status|lower }}">
+                                                {{ order.status|title }}
+                                            </span>
+                                            <div class="status-progress">
+                                                {% if order.status == 'DRAFT' %}
+                                                <span class="progress-dot active"></span>
+                                                <span class="progress-dot"></span>
+                                                <span class="progress-dot"></span>
+                                                {% elif order.status == 'PENDING' %}
+                                                <span class="progress-dot completed"></span>
+                                                <span class="progress-dot active"></span>
+                                                <span class="progress-dot"></span>
+                                                {% elif order.status == 'ORDERED' %}
+                                                <span class="progress-dot completed"></span>
+                                                <span class="progress-dot completed"></span>
+                                                <span class="progress-dot active"></span>
+                                                {% elif order.status == 'RECEIVED' %}
+                                                <span class="progress-dot completed"></span>
+                                                <span class="progress-dot completed"></span>
+                                                <span class="progress-dot completed"></span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn-icon view" onclick="viewOrder({{ order.id }})"
+                                                title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+
+                                            {% if order.status == 'DRAFT' %}
+                                            <button class="btn-icon edit" onclick="editOrder({{ order.id }})"
+                                                title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn-icon send"
+                                                onclick="confirmOrder({{ order.id }}, '{{ order.order_number }}')"
+                                                title="Send to Supplier">
+                                                <i class="fas fa-paper-plane"></i>
+                                            </button>
+                                            {% endif %}
+
+                                            {% if order.status == 'ORDERED' %}
+                                            <button class="btn-icon receive" onclick="receiveOrder({{ order.id }})"
+                                                title="Receive Order">
+                                                <i class="fas fa-box-open"></i>
+                                            </button>
+                                            {% endif %}
+
+                                            {% if order.status in ['DRAFT', 'PENDING'] %}
+                                            <button class="btn-icon cancel"
+                                                onclick="cancelOrder({{ order.id }}, '{{ order.order_number }}')"
+                                                title="Cancel">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            {% endif %}
+
+                                            <button class="btn-icon print" onclick="printOrder({{ order.id }})"
+                                                title="Print">
+                                                <i class="fas fa-print"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Summary Footer -->
+                    <div class="summary-footer">
+                        <div class="summary-info">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Showing {{ orders|length }} order(s) • Total Value: ₹{{ "%.2f"|format(total_value)
+                                }}</span>
+                        </div>
+                        <div class="summary-actions">
+                            <button class="btn-outline" onclick="exportOrders()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <button class="btn-outline" onclick="generateReorderReport()">
+                                <i class="fas fa-chart-bar"></i> Report
+                            </button>
+                        </div>
+                    </div>
+
+                    {% else %}
+                    <!-- Empty State -->
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <h3>No Purchase Orders Yet</h3>
+                        <p>Create your first purchase order to manage medicine supplies</p>
+                        <button class="btn-primary" data-bs-toggle="modal" data-bs-target="#createOrderModal">
+                            <i class="fas fa-plus"></i> Create First Order
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Create Order Modal -->
+    <div class="modal fade" id="createOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Create New Purchase Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{{ url_for('pharmacist.manage_purchase_orders') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="required">Supplier</label>
+                                <select class="form-control" name="supplier_id" required id="supplierSelect"
+                                    onchange="loadSupplierInfo()">
+                                    <option value="">Select Supplier</option>
+                                    {% for supplier in suppliers %}
+                                    <option value="{{ supplier.id }}" data-phone="{{ supplier.phone or '' }}"
+                                        data-email="{{ supplier.email or '' }}">
+                                        {{ supplier.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Expected Delivery</label>
+                                <input type="date" class="form-control" name="expected_delivery"
+                                    min="{{ now.strftime('%Y-%m-%d') }}">
+                            </div>
+                        </div>
+
+                        <!-- Supplier Info -->
+                        <div class="supplier-info-card" id="supplierInfoCard" style="display: none;">
+                            <div class="supplier-info-content">
+                                <span><i class="fas fa-phone"></i> <span id="supplierPhone">-</span></span>
+                                <span><i class="fas fa-envelope"></i> <span id="supplierEmail">-</span></span>
+                                <span><i class="fas fa-history"></i> Last Order: <span
+                                        id="lastOrder">Never</span></span>
+                            </div>
+                        </div>
+
+                        <!-- Order Items -->
+                        <div class="items-section">
+                            <div class="items-header">
+                                <h4>Order Items</h4>
+                                <button type="button" class="btn-add" onclick="addOrderItem()">
+                                    <i class="fas fa-plus"></i> Add Item
+                                </button>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="items-table" id="orderItemsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Medicine Name</th>
+                                            <th>Quantity</th>
+                                            <th>Unit Price (₹)</th>
+                                            <th>Total (₹)</th>
+                                            <th></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="orderItemsBody">
+                                        <!-- Items will be added dynamically -->
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="3" class="text-right">Subtotal:</td>
+                                            <td id="orderSubtotal">₹0.00</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan="3" class="text-right">Tax (5%):</td>
+                                            <td id="orderTax">₹0.00</td>
+                                            <td></td>
+                                        </tr>
+                                        <tr class="total-row">
+                                            <td colspan="3" class="text-right">Total Amount:</td>
+                                            <td id="orderTotal"><strong>₹0.00</strong></td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Order Notes -->
+                        <div class="form-group">
+                            <label>Order Notes</label>
+                            <textarea class="form-control" name="notes" rows="3"
+                                placeholder="Any special instructions or notes for this order..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit">Create Purchase Order</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Order Modal -->
+    <div class="modal fade" id="viewOrderModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-file-invoice"></i> Purchase Order Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="viewOrderContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-primary" onclick="printCurrentOrder()">
+                        <i class="fas fa-print"></i> Print Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receive Order Modal -->
+    <div class="modal fade" id="receiveOrderModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-box-open"></i> Receive Order</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        Mark this order as received? This will update inventory.
+                    </div>
+                    <div class="form-group">
+                        <label>Received Date</label>
+                        <input type="date" class="form-control" value="{{ now.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Receiving Notes</label>
+                        <textarea class="form-control" rows="3"
+                            placeholder="Add any notes about this delivery..."></textarea>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="updateInventory" checked>
+                        <label class="form-check-label">Update inventory automatically</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn-success" onclick="receiveOrderConfirm()">
+                        <i class="fas fa-check"></i> Confirm Receipt
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="flash-message flash-{{ category }}">
+            <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+            <span>{{ message }}</span>
+            <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/purchase_orders.js') }}"></script>
+</body>
+
+</html>

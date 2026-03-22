@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction History | CareConnect Pharmacy</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/inventory_history.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search transactions...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if transactions %}
+                        <span class="notification-badge">{{ transactions|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('pharmacist.manage_inventory') }}">Inventory</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Transaction History</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Transaction History</h1>
+                        <p>Track all inventory movements and stock changes</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Inventory
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                {% set additions = transactions|selectattr('transaction_type', 'equalto', 'ADDITION')|list|length %}
+                {% set deductions = transactions|selectattr('transaction_type', 'equalto', 'DEDUCTION')|list|length %}
+                {% set adjustments = transactions|selectattr('transaction_type', 'equalto', 'ADJUSTMENT')|list|length %}
+                {% set net_change = transactions|sum(attribute='quantity_change') %}
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-exchange-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Transactions</span>
+                            <span class="stat-value">{{ transactions|length }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-line"></i> All time
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon additions">
+                            <i class="fas fa-plus-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Additions</span>
+                            <span class="stat-value">{{ additions }}</span>
+                            <span class="stat-trend success">
+                                <i class="fas fa-arrow-up"></i> Stock in
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon deductions">
+                            <i class="fas fa-minus-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Deductions</span>
+                            <span class="stat-value">{{ deductions }}</span>
+                            <span class="stat-trend danger">
+                                <i class="fas fa-arrow-down"></i> Stock out
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon adjustments">
+                            <i class="fas fa-adjust"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Adjustments</span>
+                            <span class="stat-value">{{ adjustments }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-sync-alt"></i> Corrections
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon net">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Net Change</span>
+                            <span class="stat-value">{{ net_change }}</span>
+                            <span class="stat-trend {% if net_change > 0 %}success{% elif net_change < 0 %}danger{% else %}warning{% endif %}">
+                                <i class="fas fa-{% if net_change > 0 %}arrow-up{% elif net_change < 0 %}arrow-down{% else %}equals{% endif %}"></i>
+                                Overall inventory change
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Transactions</h3>
+                    </div>
+                    
+                    <form method="GET" action="{{ url_for('pharmacist.inventory_history') }}" class="filter-form">
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label>Medicine</label>
+                                <select name="medicine_id" class="filter-select">
+                                    <option value="">All Medicines</option>
+                                    {% for item in inventory %}
+                                    <option value="{{ item.id }}" {% if selected_medicine == item.id %}selected{% endif %}>
+                                        {{ item.medicine_name }}
+                                        {% if item.batch_number %} ({{ item.batch_number }}){% endif %}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>From Date</label>
+                                <input type="date" name="date_from" class="filter-input" value="{{ date_from if date_from else '' }}">
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>To Date</label>
+                                <input type="date" name="date_to" class="filter-input" value="{{ date_to if date_to else '' }}">
+                            </div>
+                            
+                            <div class="filter-actions">
+                                <button type="submit" class="btn-primary" style="border-color: #8E1450;">
+                                    <i class="fas fa-search"></i> Apply
+                                </button>
+                                <a href="{{ url_for('pharmacist.inventory_history') }}" class="btn-secondary">
+                                    <i class="fas fa-redo"></i> Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Filter Chips -->
+                    <div class="filter-chips">
+                        <button class="filter-chip active" onclick="filterByType('all')">
+                            <i class="fas fa-list-ul"></i> All Types
+                        </button>
+                        <button class="filter-chip" onclick="filterByType('ADDITION')">
+                            <i class="fas fa-plus-circle"></i> Additions
+                        </button>
+                        <button class="filter-chip" onclick="filterByType('DEDUCTION')">
+                            <i class="fas fa-minus-circle"></i> Deductions
+                        </button>
+                        <button class="filter-chip" onclick="filterByType('ADJUSTMENT')">
+                            <i class="fas fa-adjust"></i> Adjustments
+                        </button>
+                        <button class="filter-chip" onclick="filterByType('EXPIRY')">
+                            <i class="fas fa-calendar-times"></i> Expiry
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Selected Medicine Info -->
+                {% if selected_medicine and inventory|selectattr('id', 'equalto', selected_medicine)|list %}
+                    {% set selected_item = inventory|selectattr('id', 'equalto', selected_medicine)|first %}
+                    <div class="info-card">
+                        <div class="info-content">
+                            <i class="fas fa-pills"></i>
+                            <div>
+                                <h4>{{ selected_item.medicine_name }}</h4>
+                                <p>Current Stock: <strong>{{ selected_item.quantity }}</strong> units</p>
+                            </div>
+                        </div>
+                        <div class="info-stats">
+                            {% set medicine_transactions = transactions|selectattr('medicine_id', 'equalto', selected_medicine)|list %}
+                            {% if medicine_transactions %}
+                                {% set first_stock = medicine_transactions|last %}
+                                {% set last_stock = medicine_transactions|first %}
+                                {% set stock_change = last_stock.new_quantity - first_stock.previous_quantity %}
+                                <span class="trend {% if stock_change > 0 %}up{% elif stock_change < 0 %}down{% endif %}">
+                                    <i class="fas fa-{% if stock_change > 0 %}arrow-up{% elif stock_change < 0 %}arrow-down{% else %}equals{% endif %}"></i>
+                                    {% if stock_change > 0 %}+{% endif %}{{ stock_change }} units this period
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+
+                <!-- Main Grid -->
+                <div class="history-grid">
+                    <!-- Transactions List -->
+                    <div class="transactions-list">
+                        <div class="section-header">
+                            <h3><i class="fas fa-list"></i> Transaction History</h3>
+                            <span class="badge">{{ transactions|length }} transactions</span>
+                        </div>
+
+                        {% if transactions %}
+                        <!-- Search Box -->
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchTransactions" placeholder="Search by medicine, reason, or user...">
+                        </div>
+
+                        <!-- Transactions Timeline -->
+                        <div class="timeline">
+                            {% for transaction in transactions %}
+                            <div class="timeline-item" data-type="{{ transaction.transaction_type }}" data-medicine="{{ transaction.medicine_name|lower }}">
+                                <div class="timeline-marker type-{{ transaction.transaction_type|lower }}"></div>
+                                <div class="timeline-content">
+                                    <div class="transaction-header">
+                                        <div class="transaction-info">
+                                            <span class="medicine-name">{{ transaction.medicine_name }}</span>
+                                            <span class="transaction-badge type-{{ transaction.transaction_type|lower }}">
+                                                {{ transaction.transaction_type|title }}
+                                            </span>
+                                        </div>
+                                        <div class="transaction-quantity {% if transaction.quantity_change > 0 %}positive{% elif transaction.quantity_change < 0 %}negative{% endif %}">
+                                            {% if transaction.quantity_change > 0 %}+{% endif %}{{ transaction.quantity_change }} units
+                                        </div>
+                                    </div>
+
+                                    <div class="transaction-details">
+                                        <div class="detail">
+                                            <i class="fas fa-user"></i>
+                                            <span>{{ transaction.performed_by_name if transaction.performed_by_name else 'System' }}</span>
+                                        </div>
+                                        <div class="detail">
+                                            <i class="far fa-clock"></i>
+                                            <span>{{ transaction.transaction_date.strftime('%I:%M %p') }}</span>
+                                        </div>
+                                        <div class="detail">
+                                            <i class="fas fa-boxes"></i>
+                                            <span>{{ transaction.previous_quantity }} → <strong>{{ transaction.new_quantity }}</strong></span>
+                                        </div>
+                                    </div>
+
+                                    {% if transaction.reason %}
+                                    <div class="transaction-reason">
+                                        <i class="fas fa-comment"></i>
+                                        <span>{{ transaction.reason }}</span>
+                                    </div>
+                                    {% endif %}
+
+                                    <div class="transaction-footer">
+                                        <span class="transaction-date">
+                                            <i class="far fa-calendar-alt"></i>
+                                            {{ transaction.transaction_date.strftime('%d %b %Y') }}
+                                        </span>
+                                        {% if transaction.reference_id %}
+                                        <span class="transaction-ref">
+                                            <i class="fas fa-hashtag"></i>
+                                            Ref: {{ transaction.reference_id }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Summary Footer -->
+                        <div class="summary-footer">
+                            <div class="summary-info">
+                                <i class="fas fa-info-circle"></i>
+                                <span>Showing {{ transactions|length }} transaction(s)</span>
+                                {% if selected_medicine %}
+                                <span class="filter-badge">Filtered by medicine</span>
+                                {% endif %}
+                            </div>
+                            <div class="summary-actions">
+                                <button class="btn-outline" onclick="exportTransactions()">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                                <button class="btn-outline" onclick="printReport()">
+                                    <i class="fas fa-print"></i> Print
+                                </button>
+                            </div>
+                        </div>
+
+                        {% else %}
+                        <!-- Empty State -->
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <i class="fas fa-exchange-alt"></i>
+                            </div>
+                            <h3>No Transactions Found</h3>
+                            <p>
+                                {% if selected_medicine or date_from or date_to %}
+                                No transactions match your current filters.
+                                {% else %}
+                                No inventory transactions recorded yet.
+                                {% endif %}
+                            </p>
+                            {% if selected_medicine or date_from or date_to %}
+                            <a href="{{ url_for('pharmacist.inventory_history') }}" class="btn-primary">
+                                <i class="fas fa-redo"></i> Clear Filters
+                            </a>
+                            {% else %}
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}" class="btn-primary">
+                                <i class="fas fa-pills"></i> Go to Inventory
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Right Sidebar -->
+                    <div class="history-sidebar">
+                        <!-- Transaction Summary -->
+                        <div class="summary-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-chart-pie"></i> Transaction Summary</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="summary-stats">
+                                    <div class="stat">
+                                        <span class="label">Additions</span>
+                                        <span class="value success">{{ additions }}</span>
+                                    </div>
+                                    <div class="stat">
+                                        <span class="label">Deductions</span>
+                                        <span class="value danger">{{ deductions }}</span>
+                                    </div>
+                                    <div class="stat">
+                                        <span class="label">Adjustments</span>
+                                        <span class="value warning">{{ adjustments }}</span>
+                                    </div>
+                                </div>
+
+                                <!-- Progress Bar -->
+                                {% if transactions|length > 0 %}
+                                <div class="progress-section">
+                                    <div class="progress-bar">
+                                        <div class="progress-segment success" style="width: {{ (additions / transactions|length * 100)|round }}%"></div>
+                                        <div class="progress-segment danger" style="width: {{ (deductions / transactions|length * 100)|round }}%"></div>
+                                        <div class="progress-segment warning" style="width: {{ (adjustments / transactions|length * 100)|round }}%"></div>
+                                    </div>
+                                    <div class="progress-labels">
+                                        <span><i class="fas fa-square text-success"></i> Additions</span>
+                                        <span><i class="fas fa-square text-danger"></i> Deductions</span>
+                                        <span><i class="fas fa-square text-warning"></i> Adjustments</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <!-- Most Active Medicines -->
+                                <div class="active-medicines">
+                                    <h4>Most Active Medicines</h4>
+                                    {% if transactions %}
+                                        {% set medicine_counts = {} %}
+                                        {% for t in transactions %}
+                                            {% set medicine_counts = medicine_counts.update({t.medicine_name: medicine_counts.get(t.medicine_name, 0) + 1}) or medicine_counts %}
+                                        {% endfor %}
+                                        
+                                        {% set sorted_medicines = medicine_counts.items()|list|sort(attribute='1', reverse=True) %}
+                                        {% for medicine, count in sorted_medicines[:5] %}
+                                        <div class="medicine-item">
+                                            <span class="name">{{ medicine|truncate(20) }}</span>
+                                            <span class="count">{{ count }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <p class="text-muted">No transaction data</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Date Range Info -->
+                        <div class="date-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-calendar-alt"></i> Date Range</h3>
+                            </div>
+                            <div class="card-body">
+                                <div class="date-display">
+                                    <i class="fas fa-calendar-day"></i>
+                                    <span>
+                                        {% if date_from and date_to %}
+                                        {{ date_from }} to {{ date_to }}
+                                        {% elif date_from %}
+                                        From {{ date_from }}
+                                        {% elif date_to %}
+                                        Until {{ date_to }}
+                                        {% else %}
+                                        All Time
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div class="net-change">
+                                    <span class="label">Net Change</span>
+                                    <span class="value {% if net_change > 0 %}success{% elif net_change < 0 %}danger{% endif %}">
+                                        {% if net_change > 0 %}+{% endif %}{{ net_change }} units
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Quick Actions -->
+                        <div class="actions-card">
+                            <div class="card-header">
+                                <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+                            </div>
+                            <div class="card-body">
+                                <button class="action-item" onclick="generateAuditReport()">
+                                    <i class="fas fa-file-alt"></i>
+                                    <span>Generate Audit Report</span>
+                                </button>
+                                <button class="action-item" onclick="showMonthlySummary()">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Monthly Summary</span>
+                                </button>
+                                <button class="action-item" onclick="exportAllTransactions()">
+                                    <i class="fas fa-database"></i>
+                                    <span>Export All Data</span>
+                                </button>
+                                <button class="action-item" onclick="showStockChart()">
+                                    <i class="fas fa-chart-line"></i>
+                                    <span>View Stock Trends</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/inventory_history.js') }}"></script>
+</body>
+</html>

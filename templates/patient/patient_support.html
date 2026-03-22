@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Chat | CareConnect Hospital</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_support.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}"
+                        alt="Profile" onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;" {% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MEDICAL</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">3</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SUPPORT & ASSISTANCE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search conversations...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;" {% endif
+                                    %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Support Chat</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Support Chat</h1>
+                        <p>Get help from our support team. We're here to assist you!</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                </div>
+
+                <!-- Support Layout -->
+                <div class="support-container">
+                    <!-- Conversations Sidebar -->
+                    <div class="conversations-sidebar">
+                        <div class="sidebar-header-support">
+                            <h3>Conversations</h3>
+                            <button class="btn-new-chat" onclick="openNewChatModal()">
+                                <i class="fas fa-plus"></i>
+                                <span>New Chat</span>
+                            </button>
+                        </div>
+
+                        <div class="conversation-filters">
+                            <button class="filter-chip active" onclick="filterConversations('all')">All</button>
+                            <button class="filter-chip" onclick="filterConversations('open')">Open</button>
+                            <button class="filter-chip" onclick="filterConversations('resolved')">Resolved</button>
+                            <button class="filter-chip" onclick="filterConversations('urgent')">Urgent</button>
+                        </div>
+
+                        <div class="conversations-list" id="conversationsList">
+                            <!-- Conversations will be loaded here -->
+                            <div class="loading-state">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                <p>Loading conversations...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Area -->
+                    <div class="chat-area" id="chatArea" style="display: none;">
+                        <div class="chat-header" id="chatHeader">
+                            <div class="chat-header-info">
+                                <div class="chat-subject">
+                                    <h3 id="chatSubject">Support Conversation</h3>
+                                    <span class="status-badge" id="chatStatus">Open</span>
+                                </div>
+                                <div class="chat-meta" id="chatMeta">
+                                    <span><i class="far fa-clock"></i> Started <span id="chatTime">2 hours
+                                            ago</span></span>
+                                    <span><i class="fas fa-tag"></i> <span id="chatCategory">General
+                                            Inquiry</span></span>
+                                </div>
+                            </div>
+                            <div class="chat-actions">
+                                <button class="btn-icon" onclick="resolveConversation()" id="resolveBtn"
+                                    title="Mark as resolved">
+                                    <i class="fas fa-check-circle"></i>
+                                </button>
+                                <button class="btn-icon" onclick="closeConversation()" id="closeBtn"
+                                    title="Close conversation">
+                                    <i class="fas fa-times-circle"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="chat-messages" id="chatMessages">
+                            <!-- Messages will appear here -->
+                        </div>
+
+                        <div class="chat-input-area">
+                            <div class="chat-input-wrapper">
+                                <input type="text" id="messageInput" placeholder="Type your message..."
+                                    autocomplete="off">
+                                <button class="btn-attach" onclick="attachFile()" title="Attach file">
+                                    <i class="fas fa-paperclip"></i>
+                                </button>
+                                <button class="btn-send" onclick="sendMessage()" id="sendBtn">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                            <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                                <span>Support is typing</span>
+                                <span class="dot"></span>
+                                <span class="dot"></span>
+                                <span class="dot"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div class="empty-state" id="emptyState">
+                        <div class="empty-icon">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <h3>No Conversation Selected</h3>
+                        <p>Select a conversation from the list or start a new one</p>
+                        <button class="btn-primary" onclick="openNewChatModal()">
+                            <i class="fas fa-plus"></i> Start New Chat
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Help Section -->
+                <div class="quick-help">
+                    <div class="help-header">
+                        <i class="fas fa-lightbulb"></i>
+                        <h3>Quick Help Topics</h3>
+                    </div>
+                    <div class="help-grid">
+                        <div class="help-card" onclick="quickHelp('appointment')">
+                            <i class="fas fa-calendar-alt"></i>
+                            <h4>Appointment Issues</h4>
+                            <p>Reschedule, cancel, or booking help</p>
+                        </div>
+                        <div class="help-card" onclick="quickHelp('prescription')">
+                            <i class="fas fa-prescription"></i>
+                            <h4>Prescription Queries</h4>
+                            <p>Medicine orders and refills</p>
+                        </div>
+                        <div class="help-card" onclick="quickHelp('billing')">
+                            <i class="fas fa-credit-card"></i>
+                            <h4>Billing & Payments</h4>
+                            <p>Payment issues and invoices</p>
+                        </div>
+                        <div class="help-card" onclick="quickHelp('records')">
+                            <i class="fas fa-file-medical"></i>
+                            <h4>Medical Records</h4>
+                            <p>Access and download records</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- New Chat Modal -->
+    <div class="modal" id="newChatModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Start New Conversation</h2>
+                <button class="modal-close" onclick="closeNewChatModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <form id="newChatForm" onsubmit="startNewChat(event)">
+                <div class="form-group">
+                    <label for="subject">Subject <span class="required">*</span></label>
+                    <input type="text" id="subject" required placeholder="e.g., Appointment Issue, Billing Question">
+                </div>
+
+                <div class="form-row two-columns">
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="Appointment Issues">Appointment Issues</option>
+                            <option value="Prescription Queries">Prescription Queries</option>
+                            <option value="Billing & Payments">Billing & Payments</option>
+                            <option value="Medical Records">Medical Records</option>
+                            <option value="Technical Support">Technical Support</option>
+                            <option value="General Inquiry">General Inquiry</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="priority">Priority</label>
+                        <select id="priority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="message">Message <span class="required">*</span></label>
+                    <textarea id="message" required rows="4" placeholder="Describe your issue in detail..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="attachment">Attachment (Optional)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="attachment" accept=".pdf,.jpg,.png,.doc,.docx">
+                        <button type="button" class="btn-file" onclick="document.getElementById('attachment').click()">
+                            <i class="fas fa-paperclip"></i> Choose File
+                        </button>
+                        <span class="file-name" id="attachmentName">No file chosen</span>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeNewChatModal()">Cancel</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-paper-plane"></i> Start Conversation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rating Modal -->
+    <div class="modal" id="ratingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Rate Your Experience</h2>
+                <button class="modal-close" onclick="closeRatingModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="rating-container">
+                    <p>How would you rate this support experience?</p>
+                    <div class="star-rating">
+                        <i class="far fa-star" onclick="setRating(1)"></i>
+                        <i class="far fa-star" onclick="setRating(2)"></i>
+                        <i class="far fa-star" onclick="setRating(3)"></i>
+                        <i class="far fa-star" onclick="setRating(4)"></i>
+                        <i class="far fa-star" onclick="setRating(5)"></i>
+                    </div>
+                    <input type="hidden" id="rating" value="0">
+                </div>
+
+                <div class="form-group">
+                    <label for="feedback">Additional Feedback (Optional)</label>
+                    <textarea id="feedback" rows="3" placeholder="Tell us about your experience..."></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeRatingModal()">Skip</button>
+                <button class="btn-primary" onclick="submitRating()">
+                    <i class="fas fa-paper-plane"></i> Submit Rating
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attachments Preview Modal -->
+    <div class="modal" id="attachmentsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Attachments</h2>
+                <button class="modal-close" onclick="closeAttachmentsModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="attachmentsList">
+                <!-- Attachments will be listed here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeAttachmentsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/patient_support.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>City Hospital - Excellence in Healthcare</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- AOS Animation Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="static/css/index.css">
+</head>
+
+<body>
+    <!-- Preloader -->
+    <div class="preloader" id="preloader">
+        <div class="loader">
+            <div class="loader-inner">
+                <div class="loader-line-wrap">
+                    <div class="loader-line"></div>
+                </div>
+                <div class="loader-line-wrap">
+                    <div class="loader-line"></div>
+                </div>
+                <div class="loader-line-wrap">
+                    <div class="loader-line"></div>
+                </div>
+                <div class="loader-line-wrap">
+                    <div class="loader-line"></div>
+                </div>
+                <div class="loader-line-wrap">
+                    <div class="loader-line"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <i class="fas fa-hospital-alt"></i>
+                <span>City Hospital</span>
+            </a>
+
+            <div class="nav-menu" id="navMenu">
+                <ul class="nav-list">
+                    <li><a href="#home" class="nav-link active">Home</a></li>
+                    <li><a href="#about" class="nav-link">About</a></li>
+                    <li><a href="#services" class="nav-link">Services</a></li>
+                    <li><a href="#doctors" class="nav-link">Doctors</a></li>
+                    <li><a href="#facilities" class="nav-link">Facilities</a></li>
+                    <li><a href="#contact" class="nav-link">Contact</a></li>
+                </ul>
+
+                <div class="nav-auth">
+                    <div class="dropdown">
+                        <button class="dropdown-toggle">
+                            <i class="fas fa-user-circle"></i>
+                            <span>Login</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                        <div class="dropdown-menu">
+                            <a href="{{ url_for('patient.patient_login') }}" class="dropdown-item">
+                                <i class="fas fa-user-injured"></i>
+                                Patient Login
+                            </a>
+                            <a href="{{ url_for('doctor.doctor_login') }}" class="dropdown-item">
+                                <i class="fas fa-user-md"></i>
+                                Doctor Login
+                            </a>
+                            <a href="{{ url_for('pharmacist.pharmacist_login') }}" class="dropdown-item">
+                                <i class="fas fa-prescription-bottle-medical"></i>
+                                Pharmacist Login
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{{ url_for('admin.admin_login') }}" class="dropdown-item admin">
+                                <i class="fas fa-user-shield"></i>
+                                Admin Login
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="nav-toggle" id="navToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-slider" id="heroSlider">
+            <div class="slide active" style="background-image: url('static/images/hero/hero-bg-1.jpg');">
+                <div class="slide-overlay"></div>
+                <div class="slide-content">
+                    <span class="slide-subtitle" data-aos="fade-up">Welcome to City Hospital</span>
+                    <h1 class="slide-title" data-aos="fade-up" data-aos-delay="100">Your Health Is Our
+                        <span>Priority</span></h1>
+                    <p class="slide-text" data-aos="fade-up" data-aos-delay="200">Providing compassionate, high-quality
+                        healthcare services with state-of-the-art technology and experienced medical professionals.</p>
+                    <div class="slide-buttons" data-aos="fade-up" data-aos-delay="300">
+                        <a href="#appointment" class="btn btn-primary">Book Appointment</a>
+                        <a href="#services" class="btn btn-outline">Our Services</a>
+                    </div>
+                </div>
+            </div>
+            <div class="slide" style="background-image: url('static/images/hero/hero-bg-2.jpg');">
+                <div class="slide-overlay"></div>
+                <div class="slide-content">
+                    <span class="slide-subtitle">Expert Medical Team</span>
+                    <h1 class="slide-title">World-Class <span>Specialists</span></h1>
+                    <p class="slide-text">Our team of highly qualified doctors and specialists are dedicated to
+                        providing you with the best possible care and treatment.</p>
+                    <div class="slide-buttons">
+                        <a href="#doctors" class="btn btn-primary">Meet Our Doctors</a>
+                        <a href="#contact" class="btn btn-outline">Contact Us</a>
+                    </div>
+                </div>
+            </div>
+            <div class="slide" style="background-image: url('static/images/hero/hero-bg-3.jpg');">
+                <div class="slide-overlay"></div>
+                <div class="slide-content">
+                    <span class="slide-subtitle">Advanced Technology</span>
+                    <h1 class="slide-title">Modern <span>Facilities</span></h1>
+                    <p class="slide-text">Equipped with the latest medical technology and modern infrastructure to
+                        ensure accurate diagnosis and effective treatment.</p>
+                    <div class="slide-buttons">
+                        <a href="#facilities" class="btn btn-primary">View Facilities</a>
+                        <a href="#about" class="btn btn-outline">Learn More</a>
+                    </div>
+                </div>
+            </div>
+
+            <button class="slider-prev" onclick="prevSlide()"><i class="fas fa-chevron-left"></i></button>
+            <button class="slider-next" onclick="nextSlide()"><i class="fas fa-chevron-right"></i></button>
+
+            <div class="slider-dots">
+                <span class="dot active" onclick="currentSlide(0)"></span>
+                <span class="dot" onclick="currentSlide(1)"></span>
+                <span class="dot" onclick="currentSlide(2)"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Strip -->
+    <section class="features-strip">
+        <div class="container">
+            <div class="features-grid">
+                <div class="feature-item" data-aos="fade-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>24/7 Emergency</h4>
+                        <p>Round-the-clock emergency services</p>
+                    </div>
+                </div>
+                <div class="feature-item" data-aos="fade-up" data-aos-delay="100">
+                    <div class="feature-icon">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Expert Doctors</h4>
+                        <p>50+ experienced specialists</p>
+                    </div>
+                </div>
+                <div class="feature-item" data-aos="fade-up" data-aos-delay="200">
+                    <div class="feature-icon">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Modern Lab</h4>
+                        <p>Advanced diagnostic facilities</p>
+                    </div>
+                </div>
+                <div class="feature-item" data-aos="fade-up" data-aos-delay="300">
+                    <div class="feature-icon">
+                        <i class="fas fa-ambulance"></i>
+                    </div>
+                    <div class="feature-content">
+                        <h4>Free Ambulance</h4>
+                        <p>24/7 ambulance service</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about">
+        <div class="container">
+            <div class="about-grid">
+                <div class="about-content" data-aos="fade-right">
+                    <span class="section-subtitle">About Us</span>
+                    <h2 class="section-title">Leading Healthcare Provider <span>With A Patient-First Approach</span>
+                    </h2>
+                    <p class="about-text">City Hospital has been serving the community for over 25 years, providing
+                        comprehensive healthcare services with compassion and excellence. Our mission is to deliver
+                        high-quality, accessible healthcare to every patient who walks through our doors.</p>
+
+                    <div class="about-stats">
+                        <div class="stat-item">
+                            <div class="stat-number" data-target="25000">0</div>
+                            <div class="stat-label">Happy Patients</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" data-target="50">0</div>
+                            <div class="stat-label">Expert Doctors</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" data-target="15">0</div>
+                            <div class="stat-label">Years Experience</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number" data-target="24">0</div>
+                            <div class="stat-label">Emergency Services</div>
+                        </div>
+                    </div>
+
+                    <a href="#contact" class="btn btn-primary">Learn More About Us</a>
+                </div>
+                <div class="about-image" data-aos="fade-left">
+                    <img src="static/images/about/about-hospital.jpg" alt="City Hospital">
+                    <div class="experience-badge">
+                        <span class="years">25+</span>
+                        <span class="text">Years of Excellence</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="services">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="section-subtitle">Our Services</span>
+                <h2 class="section-title">Comprehensive <span>Medical Services</span></h2>
+                <p class="section-description">We offer a wide range of medical services to meet all your healthcare
+                    needs under one roof.</p>
+            </div>
+
+            <div class="services-grid">
+                <div class="service-card" data-aos="flip-left" data-aos-delay="0">
+                    <div class="service-icon">
+                        <i class="fas fa-heartbeat"></i>
+                    </div>
+                    <h3>Cardiology</h3>
+                    <p>Expert cardiac care with modern diagnostic equipment and experienced cardiologists.</p>
+                    <a href="https://en.wikipedia.org/wiki/Cardiology" target="_blank" class="service-link">Learn More
+                        <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="service-card" data-aos="flip-left" data-aos-delay="100">
+                    <div class="service-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h3>Neurology</h3>
+                    <p>Advanced neurological treatments for brain and nervous system disorders.</p>
+                    <a href="https://en.wikipedia.org/wiki/Neurology" target="_blank" class="service-link">Learn More <i
+                            class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="service-card" data-aos="flip-left" data-aos-delay="200">
+                    <div class="service-icon">
+                        <i class="fas fa-bone"></i>
+                    </div>
+                    <h3>Orthopedics</h3>
+                    <p>Comprehensive care for bone, joint, and muscle problems with rehabilitation.</p>
+                    <a href="https://en.wikipedia.org/wiki/Orthopedic_surgery" target="_blank"
+                        class="service-link">Learn More <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="service-card" data-aos="flip-left" data-aos-delay="300">
+                    <div class="service-icon">
+                        <i class="fas fa-child"></i>
+                    </div>
+                    <h3>Pediatrics</h3>
+                    <p>Specialized healthcare for infants, children, and adolescents.</p>
+                    <a href="https://en.wikipedia.org/wiki/Pediatrics" target="_blank" class="service-link">Learn More
+                        <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="service-card" data-aos="flip-left" data-aos-delay="400">
+                    <div class="service-icon">
+                        <i class="fas fa-female"></i>
+                    </div>
+                    <h3>Gynaecology</h3>
+                    <p>Complete women's health services including pregnancy care and family planning.</p>
+                    <a href="https://en.wikipedia.org/wiki/Gynaecology" target="_blank" class="service-link">Learn More
+                        <i class="fas fa-arrow-right"></i></a>
+                </div>
+
+                <div class="service-card" data-aos="flip-left" data-aos-delay="500">
+                    <div class="service-icon">
+                        <i class="fas fa-tooth"></i>
+                    </div>
+                    <h3>Dental Care</h3>
+                    <p>Complete dental services including preventive, cosmetic, and restorative care.</p>
+                    <a href="https://en.wikipedia.org/wiki/Dentist" target="_blank" class="service-link">Learn More <i
+                            class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Doctors Section -->
+    <section id="doctors" class="doctors">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="section-subtitle">Our Doctors</span>
+                <h2 class="section-title">Meet Our <span>Medical Experts</span></h2>
+                <p class="section-description">Highly qualified and experienced doctors dedicated to providing the best
+                    healthcare.</p>
+            </div>
+
+            <div class="doctors-grid">
+                <div class="doctor-card" data-aos="zoom-in" data-aos-delay="0">
+                    <div class="doctor-image">
+                        <img src="static/images/doctors/doctor-1.jpg" alt="Dr. Sarah Johnson">
+                        <div class="doctor-social">
+                            <a href="#"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#"><i class="fab fa-twitter"></i></a>
+                            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        </div>
+                    </div>
+                    <div class="doctor-info">
+                        <h3>Dr. Sarah Johnson</h3>
+                        <p class="doctor-specialty">Cardiologist</p>
+                        <div class="doctor-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <span>(4.9)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="doctor-card" data-aos="zoom-in" data-aos-delay="100">
+                    <div class="doctor-image">
+                        <img src="static/images/doctors/doctor-2.jpg" alt="Dr. Michael Chen">
+                        <div class="doctor-social">
+                            <a href="#"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#"><i class="fab fa-twitter"></i></a>
+                            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        </div>
+                    </div>
+                    <div class="doctor-info">
+                        <h3>Dr. Michael Chen</h3>
+                        <p class="doctor-specialty">Neurologist</p>
+                        <div class="doctor-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <span>(4.8)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="doctor-card" data-aos="zoom-in" data-aos-delay="200">
+                    <div class="doctor-image">
+                        <img src="static/images/doctors/doctor-3.jpg" alt="Dr. Emily Williams">
+                        <div class="doctor-social">
+                            <a href="#"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#"><i class="fab fa-twitter"></i></a>
+                            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        </div>
+                    </div>
+                    <div class="doctor-info">
+                        <h3>Dr. Emily Williams</h3>
+                        <p class="doctor-specialty">Pediatrician</p>
+                        <div class="doctor-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <span>(5.0)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="doctor-card" data-aos="zoom-in" data-aos-delay="300">
+                    <div class="doctor-image">
+                        <img src="static/images/doctors/doctor-4.jpg" alt="Dr. James Wilson">
+                        <div class="doctor-social">
+                            <a href="#"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#"><i class="fab fa-twitter"></i></a>
+                            <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        </div>
+                    </div>
+                    <div class="doctor-info">
+                        <h3>Dr. James Wilson</h3>
+                        <p class="doctor-specialty">Orthopedic Surgeon</p>
+                        <div class="doctor-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <span>(4.7)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Facilities Section -->
+    <section id="facilities" class="facilities">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="section-subtitle">Our Facilities</span>
+                <h2 class="section-title">World-Class <span>Infrastructure</span></h2>
+                <p class="section-description">State-of-the-art facilities designed for patient comfort and advanced
+                    medical care.</p>
+            </div>
+
+            <div class="facilities-grid">
+                <div class="facility-card" data-aos="fade-right">
+                    <img src="static/images/facilities/operation-theater.jpg" alt="Operation Theater">
+                    <div class="facility-overlay">
+                        <h3>Modern Operation Theaters</h3>
+                        <p>Fully equipped modular OTs with advanced surgical technology</p>
+                    </div>
+                </div>
+
+                <div class="facility-card" data-aos="fade-up">
+                    <img src="static/images/facilities/icu.jpg" alt="ICU">
+                    <div class="facility-overlay">
+                        <h3>Intensive Care Unit</h3>
+                        <p>24/7 monitoring with advanced life support systems</p>
+                    </div>
+                </div>
+
+                <div class="facility-card" data-aos="fade-left">
+                    <img src="static/images/facilities/lab.jpg" alt="Laboratory">
+                    <div class="facility-overlay">
+                        <h3>Diagnostic Laboratory</h3>
+                        <p>Fully automated lab with rapid and accurate test results</p>
+                    </div>
+                </div>
+
+                <div class="facility-card" data-aos="fade-right">
+                    <img src="static/images/facilities/radiology.jpg" alt="Radiology">
+                    <div class="facility-overlay">
+                        <h3>Radiology Department</h3>
+                        <p>MRI, CT Scan, X-Ray with digital imaging technology</p>
+                    </div>
+                </div>
+
+                <div class="facility-card" data-aos="fade-up">
+                    <img src="static/images/facilities/pharmacy.jpg" alt="Pharmacy">
+                    <div class="facility-overlay">
+                        <h3>24/7 Pharmacy</h3>
+                        <p>Round-the-clock pharmacy with all essential medicines</p>
+                    </div>
+                </div>
+
+                <div class="facility-card" data-aos="fade-left">
+                    <img src="static/images/facilities/ambulance.jpg" alt="Ambulance">
+                    <div class="facility-overlay">
+                        <h3>Emergency Ambulance</h3>
+                        <p>Fully equipped ambulances with paramedic staff</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="testimonials">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="section-subtitle">Testimonials</span>
+                <h2 class="section-title">What Our <span>Patients Say</span></h2>
+                <p class="section-description">Read about the experiences of patients who trusted us with their
+                    healthcare.</p>
+            </div>
+
+            <div class="testimonials-slider" data-aos="fade-up">
+                <div class="testimonials-wrapper" id="testimonialWrapper">
+                    <div class="testimonial-card">
+                        <div class="testimonial-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <p class="testimonial-text">"The care I received at City Hospital was exceptional. The doctors
+                            were knowledgeable, the nurses were caring, and the facilities were top-notch. I'm grateful
+                            for their excellent service."</p>
+                        <div class="testimonial-author">
+                            <img src="static/images/testimonials/patient-1.jpg" alt="Robert Smith">
+                            <div>
+                                <h4>Robert Smith</h4>
+                                <p>Cardiac Patient</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-card">
+                        <div class="testimonial-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <p class="testimonial-text">"From the emergency response to the post-surgery care, everything
+                            was perfect. The orthopedic team did an amazing job with my knee replacement. Highly
+                            recommended!"</p>
+                        <div class="testimonial-author">
+                            <img src="static/images/testimonials/patient-2.jpg" alt="Maria Garcia">
+                            <div>
+                                <h4>Maria Garcia</h4>
+                                <p>Orthopedic Patient</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="testimonial-card">
+                        <div class="testimonial-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <p class="testimonial-text">"The pediatric department is wonderful! Dr. Emily was so patient
+                            with my son and made him feel comfortable. The facilities are child-friendly and the staff
+                            is very supportive."</p>
+                        <div class="testimonial-author">
+                            <img src="static/images/testimonials/patient-3.jpg" alt="Jennifer Lee">
+                            <div>
+                                <h4>Jennifer Lee</h4>
+                                <p>Mother of Patient</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="testimonials-controls">
+                    <button class="testimonial-prev" onclick="prevTestimonial()"><i
+                            class="fas fa-chevron-left"></i></button>
+                    <div class="testimonial-dots">
+                        <span class="dot active" onclick="currentTestimonial(0)"></span>
+                        <span class="dot" onclick="currentTestimonial(1)"></span>
+                        <span class="dot" onclick="currentTestimonial(2)"></span>
+                    </div>
+                    <button class="testimonial-next" onclick="nextTestimonial()"><i
+                            class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Appointment Section -->
+    <section id="appointment" class="appointment">
+        <div class="container">
+            <div class="appointment-grid">
+                <div class="appointment-content" data-aos="fade-right">
+                    <span class="section-subtitle">Book Appointment</span>
+                    <h2 class="section-title">Schedule Your <span>Visit Today</span></h2>
+                    <p class="appointment-text">Take the first step towards better health. Book an appointment with our
+                        expert doctors at your convenience.</p>
+
+                    <ul class="appointment-features">
+                        <li><i class="fas fa-check-circle"></i> Online appointment booking</li>
+                        <li><i class="fas fa-check-circle"></i> Choose your preferred doctor</li>
+                        <li><i class="fas fa-check-circle"></i> Select convenient date and time</li>
+                        <li><i class="fas fa-check-circle"></i> Get confirmation via SMS/Email</li>
+                    </ul>
+
+                    <a href="{{ url_for('patient.book_appointment') }}" class="btn btn-primary">Book Appointment</a>
+                </div>
+
+                <div class="appointment-form" data-aos="fade-left">
+                    <h3>Quick Appointment</h3>
+                    <form id="quickAppointmentForm">
+                        <div class="form-group">
+                            <input type="text" placeholder="Your Name" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" placeholder="Email Address" required>
+                        </div>
+                        <div class="form-group">
+                            <input type="tel" placeholder="Phone Number" required>
+                        </div>
+                        <div class="form-group">
+                            <select required>
+                                <option value="" disabled selected>Select Department</option>
+                                <option>Cardiology</option>
+                                <option>Neurology</option>
+                                <option>Orthopedics</option>
+                                <option>Pediatrics</option>
+                                <option>Gynecology</option>
+                                <option>Dental Care</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <input type="date" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Request Appointment</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <div class="section-header" data-aos="fade-up">
+                <span class="section-subtitle">Contact Us</span>
+                <h2 class="section-title">Get In <span>Touch</span></h2>
+                <p class="section-description">Have questions? We're here to help. Reach out to us anytime.</p>
+            </div>
+
+            <div class="contact-grid">
+                <div class="contact-info" data-aos="fade-right">
+                    <div class="contact-card">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <h3>Visit Us</h3>
+                        <p>123 Healthcare Avenue<br>Medical District, City - 400001</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <i class="fas fa-phone-alt"></i>
+                        <h3>Call Us</h3>
+                        <p>Emergency: +91 12345 67890<br>Appointments: +91 98765 43210</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <i class="fas fa-envelope"></i>
+                        <h3>Email Us</h3>
+                        <p>info@cityhospital.com<br>emergency@cityhospital.com</p>
+                    </div>
+
+                    <div class="contact-card">
+                        <i class="fas fa-clock"></i>
+                        <h3>Working Hours</h3>
+                        <p>Mon - Sat: 24/7 Emergency<br>OPD: 9:00 AM - 8:00 PM<br>Sunday: Emergency Only</p>
+                    </div>
+                </div>
+
+                <div class="contact-map" data-aos="fade-left">
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3771.401118780384!2d72.82277831490122!3d19.05551308709862!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3be7c8f3f8f8f8f8%3A0x8f8f8f8f8f8f8f8f!2sMumbai!5e0!3m2!1sen!2sin!4v1620000000000!5m2!1sen!2sin"
+                        allowfullscreen="" loading="lazy"></iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <div class="footer-logo">
+                        <i class="fas fa-hospital-alt"></i>
+                        <span>City Hospital</span>
+                    </div>
+                    <p class="footer-text">Providing compassionate, high-quality healthcare services with
+                        state-of-the-art technology and experienced medical professionals.</p>
+                    <div class="footer-social">
+                        <a href="#"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="#home">Home</a></li>
+                        <li><a href="#about">About Us</a></li>
+                        <li><a href="#services">Services</a></li>
+                        <li><a href="#doctors">Doctors</a></li>
+                        <li><a href="#facilities">Facilities</a></li>
+                        <li><a href="#contact">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Our Services</h4>
+                    <ul class="footer-links">
+                        <li><a href="#">Cardiology</a></li>
+                        <li><a href="#">Neurology</a></li>
+                        <li><a href="#">Orthopedics</a></li>
+                        <li><a href="#">Pediatrics</a></li>
+                        <li><a href="#">Gynecology</a></li>
+                        <li><a href="#">Dental Care</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <h4>Newsletter</h4>
+                    <p class="footer-text">Subscribe to our newsletter for health tips and updates.</p>
+                    <form class="footer-newsletter">
+                        <input type="email" placeholder="Your Email">
+                        <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                    </form>
+
+                    <h4 style="margin-top: 20px;">Download App</h4>
+                    <div class="footer-apps">
+                        <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg"
+                            alt="Download on App Store" style="height: 40px;">
+                        <a href="#"><img src="static/images/play-store.png" alt="Play Store"></a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2024 City Hospital. All rights reserved. | Designed with <i class="fas fa-heart"></i> for
+                    better healthcare</p>
+                <div class="footer-bottom-links">
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Sitemap</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Back to Top Button -->
+    <a href="#" class="back-to-top" id="backToTop">
+        <i class="fas fa-arrow-up"></i>
+    </a>
+
+    <!-- AI Symptom Checker Floating Button -->
+    <div class="ai-symptom-button" id="aiSymptomButton" onclick="openSymptomChecker()">
+        <div class="button-icon">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div class="button-text">
+            <span class="button-title">AI Symptom Checker</span>
+            <span class="button-subtitle">Click for quick assessment</span>
+        </div>
+        <div class="button-glow"></div>
+    </div>
+
+    <!-- AI Symptom Checker Modal -->
+    <div class="symptom-modal" id="symptomModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-header-left">
+                    <i class="fas fa-stethoscope"></i>
+                    <h3>AI Symptom Checker</h3>
+                </div>
+                <button class="modal-close" onclick="closeSymptomChecker()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-disclaimer">
+                    <i class="fas fa-info-circle"></i>
+                    <span>This is for educational purposes only. Always consult a healthcare professional.</span>
+                </div>
+
+                <div class="input-group">
+                    <label for="symptomInput">
+                        <i class="fas fa-notes-medical"></i>
+                        Describe your symptoms
+                    </label>
+                    <textarea id="symptomInput" placeholder="e.g., I have a headache, fever, and feel tired..."
+                        rows="4"></textarea>
+                </div>
+
+                <div class="input-row">
+                    <div class="input-group half">
+                        <label for="symptomAge">
+                            <i class="fas fa-calendar-alt"></i>
+                            Age group
+                        </label>
+                        <select id="symptomAge">
+                            <option value="">Select age (optional)</option>
+                            <option value="child">Child (0-12)</option>
+                            <option value="teen">Teen (13-17)</option>
+                            <option value="adult">Adult (18-60)</option>
+                            <option value="senior">Senior (60+)</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group half">
+                        <label for="symptomGender">
+                            <i class="fas fa-venus-mars"></i>
+                            Gender
+                        </label>
+                        <select id="symptomGender">
+                            <option value="">Select (optional)</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="symptomDuration">
+                        <i class="fas fa-clock"></i>
+                        Duration
+                    </label>
+                    <select id="symptomDuration">
+                        <option value="">How long have you had these symptoms? (optional)</option>
+                        <option value="hours">A few hours</option>
+                        <option value="day">About 1 day</option>
+                        <option value="days">2-3 days</option>
+                        <option value="week">About a week</option>
+                        <option value="weeks">More than a week</option>
+                    </select>
+                </div>
+
+                <button onclick="checkSymptoms()" id="checkSymptomsBtn" class="check-btn">
+                    <i class="fas fa-search"></i>
+                    Analyze Symptoms
+                </button>
+
+                <div class="loading-spinner-container" id="loadingSpinner" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>AI is analyzing your symptoms...</p>
+                </div>
+
+                <div class="results-container" id="resultsContainer" style="display: none;">
+                    <!-- Results will be displayed here -->
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="footer-btn secondary" onclick="closeSymptomChecker()">Close</button>
+                <a href="{{ url_for('patient.book_appointment') }}" class="footer-btn primary">
+                    <i class="fas fa-calendar-plus"></i>
+                    Book Appointment
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="static/js/index.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Medical Records | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/patient_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/patient/medical_records.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-heartbeat"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                         alt="Profile"
+                         onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.patient_name }}</h4>
+                    <p class="patient-id">ID: PAT{{ "%05d"|format(session.patient_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot"></span>
+                    <span>Active</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.book_appointment') }}">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Appointment</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_appointments') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>My Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">MEDICAL</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_prescriptions') }}">
+                                <i class="fas fa-prescription"></i>
+                                <span>Prescriptions</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('patient.medical_records') }}">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Medical Records</span>
+                                <span class="nav-badge">{{ records|length }}</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.medicine_order_history') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Medicine Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_calendar') }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="nav-section">
+                    <p class="nav-section-title">SUPPORT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('patient.patient_ai_assistant') }}">
+                                <i class="fas fa-robot"></i>
+                                <span>AI Health Assistant</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('patient.patient_support') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support Chat</span>
+                                {% if support_unread %}
+                                <span class="nav-badge new">New</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('patient.patient_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search medical records...">
+                </div>
+                
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications %}
+                        <span class="notification-badge">{{ notifications|length }}</span>
+                        {% endif %}
+                    </button>
+                    
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/patient_profiles/' + session.profile_image) }}" 
+                                     alt=""
+                                     onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ session.patient_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('patient.patient_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Medical Records</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>My Medical Records</h1>
+                        <p>View and manage your health documents</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-file-medical"></i>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="records-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-file-medical"></i>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value">{{ records|length }}</span>
+                            <span class="stat-label">Total Records</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon lab">
+                            <i class="fas fa-vial"></i>
+                        </div>
+                        <div class="stat-info">
+                            {% set lab_count = records|selectattr('record_type', 'in', ['Lab Report', 'Blood Test'])|list|length %}
+                            <span class="stat-value">{{ lab_count }}</span>
+                            <span class="stat-label">Lab Reports</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon imaging">
+                            <i class="fas fa-x-ray"></i>
+                        </div>
+                        <div class="stat-info">
+                            {% set imaging_count = records|selectattr('record_type', 'in', ['X-Ray', 'MRI Scan', 'CT Scan', 'Ultrasound'])|list|length %}
+                            <span class="stat-value">{{ imaging_count }}</span>
+                            <span class="stat-label">Imaging</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon other">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <div class="stat-info">
+                            {% set other_count = records|length - lab_count - imaging_count %}
+                            <span class="stat-value">{{ other_count }}</span>
+                            <span class="stat-label">Other</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Bar -->
+                <div class="action-bar">
+                    <a href="{{ url_for('patient.upload_medical_record') }}" class="btn-primary">
+                        <i class="fas fa-upload"></i>
+                        Upload New Record
+                    </a>
+                    
+                    <div class="filter-group">
+                        <select class="filter-select" onchange="filterRecords(this.value)">
+                            <option value="all">All Records</option>
+                            <option value="lab">Lab Reports</option>
+                            <option value="imaging">Imaging</option>
+                            <option value="prescription">Prescriptions</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                    
+                    <div class="view-toggle">
+                        <button class="view-btn active" onclick="toggleView('grid')">
+                            <i class="fas fa-th-large"></i>
+                        </button>
+                        <button class="view-btn" onclick="toggleView('list')">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Records Container -->
+                <div class="records-container grid-view" id="recordsContainer">
+                    {% if records %}
+                        {% for record in records %}
+                        <div class="record-card" data-type="{{ record.record_type|lower }}">
+                            <div class="record-card-header">
+                                <div class="record-icon">
+                                    {% if record.record_type in ['Lab Report', 'Blood Test'] %}
+                                    <i class="fas fa-vial"></i>
+                                    {% elif record.record_type in ['X-Ray', 'MRI Scan', 'CT Scan', 'Ultrasound'] %}
+                                    <i class="fas fa-x-ray"></i>
+                                    {% elif record.record_type == 'ECG Report' %}
+                                    <i class="fas fa-heartbeat"></i>
+                                    {% elif record.record_type == 'Prescription' %}
+                                    <i class="fas fa-prescription"></i>
+                                    {% else %}
+                                    <i class="fas fa-file-medical-alt"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="record-type-badge">{{ record.record_type }}</div>
+                            </div>
+                            
+                            <div class="record-card-body">
+                                <h3 class="record-title">{{ record.file_name }}</h3>
+                                {% if record.description %}
+                                <p class="record-description">{{ record.description[:80] }}{% if record.description|length > 80 %}...{% endif %}</p>
+                                {% endif %}
+                                <div class="record-meta">
+                                    <span class="record-date">
+                                        <i class="far fa-calendar-alt"></i>
+                                        {{ record.uploaded_at.strftime('%d %b %Y') }}
+                                    </span>
+                                    <span class="record-size">
+                                        <i class="fas fa-file"></i>
+                                        {{ record.file_size or '2.4 MB' }}
+                                    </span>
+                                </div>
+                            </div>
+                            
+                            <div class="record-card-footer">
+                                <a href="{{ url_for('patient.view_medical_record', record_id=record.id) }}" class="btn-icon view" title="View">
+                                    <i class="far fa-eye"></i>
+                                </a>
+                                <a href="{{ url_for('patient.download_medical_record', record_id=record.id) }}" class="btn-icon download" title="Download">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                                <form action="{{ url_for('patient.delete_record', record_id=record.id) }}" method="POST" class="delete-form" style="display: inline;">
+                                    <button type="submit" class="btn-icon delete" title="Delete" onclick="return confirmDelete(event)">
+                                        <i class="far fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-file-medical-alt"></i>
+                        </div>
+                        <h3>No Medical Records Found</h3>
+                        <p>You haven't uploaded any medical records yet.</p>
+                        <a href="{{ url_for('patient.upload_medical_record') }}" class="btn-primary">
+                            <i class="fas fa-upload"></i>
+                            Upload Your First Record
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Info Card -->
+                <div class="info-card">
+                    <div class="info-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="info-content">
+                        <h4>Supported File Types</h4>
+                        <p>PDF, PNG, JPG, JPEG, DOC, DOCX (Max: 10MB per file)</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="{{ url_for('static', filename='js/patient/patient_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/patient/medical_records.js') }}"></script>
+</body>
+</html>

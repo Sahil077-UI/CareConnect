@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ record.file_name }} - Document Viewer</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS/patient/medical_records.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #2c3e50;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .viewer-header {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .document-title {
+            font-size: 18px;
+            font-weight: 500;
+            max-width: 400px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            padding: 8px 15px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-close {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-close:hover {
+            background: #5a6268;
+        }
+
+        .btn-download {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-download:hover {
+            background: #218838;
+        }
+
+        .btn-fullscreen {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-fullscreen:hover {
+            background: #0069d9;
+        }
+
+        .viewer-container {
+            margin-top: 70px;
+            height: calc(100vh - 70px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .document-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1a2530;
+            overflow: auto;
+            padding: 20px;
+        }
+
+        /* PDF Viewer */
+        .pdf-viewer {
+            width: 100%;
+            height: 100%;
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 5px;
+        }
+
+        /* Image Viewer */
+        .image-viewer {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-radius: 5px;
+        }
+
+        .viewer-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-btn {
+            background: #495057;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .zoom-btn:hover {
+            background: #6c757d;
+        }
+
+        .zoom-level {
+            min-width: 60px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .rotate-btn {
+            background: #495057;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .rotate-btn:hover {
+            background: #6c757d;
+        }
+
+        .file-info {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 9999;
+            margin: 0 !important;
+            height: 100vh !important;
+        }
+
+        .fullscreen .viewer-header {
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .fullscreen .document-container {
+            height: calc(100vh - 140px);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .viewer-header {
+                flex-direction: column;
+                gap: 10px;
+                padding: 10px;
+            }
+
+            .header-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .header-actions {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .document-title {
+                max-width: 200px;
+            }
+
+            .viewer-container {
+                margin-top: 100px;
+                height: calc(100vh - 100px);
+            }
+
+            .viewer-controls {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            gap: 20px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="viewer-header">
+        <div class="header-left">
+            <div class="document-title">
+                <i class="fas fa-file-medical-alt"></i>
+                {{ record.file_name }}
+            </div>
+            <span class="document-type">
+                {{ file_ext|upper }} • {{ record.record_type }}
+            </span>
+        </div>
+        
+        <div class="header-actions">
+            {% if file_ext in ['pdf'] %}
+            <button class="btn-action btn-fullscreen" onclick="toggleFullscreen()">
+                <i class="fas fa-expand"></i> Fullscreen
+            </button>
+            {% endif %}
+            
+            <a href="{{ url_for('patient.download_medical_record', record_id=record.id) }}" 
+               class="btn-action btn-download">
+                <i class="fas fa-download"></i> Download
+            </a>
+            
+            <a href="{{ url_for('patient.medical_records') }}" 
+               class="btn-action btn-close">
+                <i class="fas fa-times"></i> Close
+            </a>
+        </div>
+    </div>
+
+    <!-- Document Viewer -->
+    <div class="viewer-container" id="viewerContainer">
+        <div class="document-container">
+            {% if file_ext == 'pdf' %}
+                <iframe src="{{ url_for('static', filename='uploads/' + record.file_path) }}#toolbar=0&navpanes=0&scrollbar=0"
+                        class="pdf-viewer"
+                        id="pdfViewer">
+                    Your browser does not support PDFs. 
+                    <a href="{{ url_for('patient.download_medical_record', record_id=record.id) }}">Download the PDF</a> instead.
+                </iframe>
+            {% elif file_ext in ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] %}
+                <img src="{{ url_for('static', filename='uploads/' + record.file_path) }}" 
+                     alt="{{ record.file_name }}"
+                     class="image-viewer"
+                     id="imageViewer"
+                     style="transform: rotate({{ rotation }}deg);">
+            {% endif %}
+        </div>
+
+        <!-- Viewer Controls -->
+        <div class="viewer-controls">
+            {% if file_ext in ['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp'] %}
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomOut()">
+                    <i class="fas fa-search-minus"></i>
+                </button>
+                <span class="zoom-level" id="zoomLevel">100%</span>
+                <button class="zoom-btn" onclick="zoomIn()">
+                    <i class="fas fa-search-plus"></i>
+                </button>
+            </div>
+
+            <button class="rotate-btn" onclick="rotateImage()">
+                <i class="fas fa-redo"></i> Rotate
+            </button>
+            {% endif %}
+
+            <div class="document-info">
+                <i class="far fa-calendar"></i>
+                Uploaded: {{ record.uploaded_at.strftime('%d %b %Y') }}
+            </div>
+        </div>
+    </div>
+
+    <!-- File Info -->
+    <div class="file-info">
+        <div><i class="fas fa-file"></i> {{ record.file_name }}</div>
+        <div><i class="fas fa-hdd"></i> Medical Records</div>
+    </div>
+
+    <script>
+        // Image zoom and rotation
+        let zoomLevel = 100;
+        let rotation = 0;
+        const imageViewer = document.getElementById('imageViewer');
+
+        function zoomIn() {
+            if (zoomLevel < 300) {
+                zoomLevel += 25;
+                updateZoom();
+            }
+        }
+
+        function zoomOut() {
+            if (zoomLevel > 25) {
+                zoomLevel -= 25;
+                updateZoom();
+            }
+        }
+
+        function updateZoom() {
+            if (imageViewer) {
+                imageViewer.style.transform = `scale(${zoomLevel / 100}) rotate(${rotation}deg)`;
+                document.getElementById('zoomLevel').textContent = `${zoomLevel}%`;
+            }
+        }
+
+        function rotateImage() {
+            rotation = (rotation + 90) % 360;
+            if (imageViewer) {
+                imageViewer.style.transform = `scale(${zoomLevel / 100}) rotate(${rotation}deg)`;
+            }
+        }
+
+        // Fullscreen mode
+        function toggleFullscreen() {
+            const container = document.getElementById('viewerContainer');
+            const isFullscreen = container.classList.contains('fullscreen');
+            
+            if (!isFullscreen) {
+                container.classList.add('fullscreen');
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            } else {
+                container.classList.remove('fullscreen');
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Handle fullscreen change
+        document.addEventListener('fullscreenchange', function() {
+            const container = document.getElementById('viewerContainer');
+            if (!document.fullscreenElement) {
+                container.classList.remove('fullscreen');
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Escape to exit fullscreen
+            if (e.key === 'Escape' && document.fullscreenElement) {
+                document.exitFullscreen();
+            }
+            
+            // Plus/Minus for zoom
+            if (imageViewer) {
+                if (e.key === '+' || e.key === '=') {
+                    e.preventDefault();
+                    zoomIn();
+                } else if (e.key === '-' || e.key === '_') {
+                    e.preventDefault();
+                    zoomOut();
+                } else if (e.key === 'r' || e.key === 'R') {
+                    e.preventDefault();
+                    rotateImage();
+                }
+            }
+            
+            // Arrow keys for PDF navigation
+            const pdfViewer = document.getElementById('pdfViewer');
+            if (pdfViewer && pdfViewer.contentWindow) {
+                if (e.key === 'ArrowDown') {
+                    pdfViewer.contentWindow.scrollBy(0, 50);
+                } else if (e.key === 'ArrowUp') {
+                    pdfViewer.contentWindow.scrollBy(0, -50);
+                }
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Show loading until content loads
+            const loading = document.createElement('div');
+            loading.className = 'loading';
+            loading.innerHTML = `
+                <div class="loading-spinner"></div>
+                <div>Loading document...</div>
+            `;
+            
+            if (imageViewer) {
+                imageViewer.style.opacity = '0';
+                imageViewer.onload = function() {
+                    loading.remove();
+                    imageViewer.style.opacity = '1';
+                    updateZoom();
+                };
+                document.querySelector('.document-container').appendChild(loading);
+            }
+            
+            // PDF loaded event
+            const pdfViewer = document.getElementById('pdfViewer');
+            if (pdfViewer) {
+                pdfViewer.onload = function() {
+                    console.log('PDF loaded');
+                };
+            }
+        });
+
+        // Mobile touch events for image zoom
+        if (imageViewer) {
+            let initialDistance = null;
+            
+            imageViewer.addEventListener('touchstart', function(e) {
+                if (e.touches.length === 2) {
+                    e.preventDefault();
+                    initialDistance = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                }
+            });
+            
+            imageViewer.addEventListener('touchmove', function(e) {
+                if (e.touches.length === 2 && initialDistance !== null) {
+                    e.preventDefault();
+                    const currentDistance = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    
+                    if (currentDistance > initialDistance + 20) {
+                        zoomIn();
+                        initialDistance = currentDistance;
+                    } else if (currentDistance < initialDistance - 20) {
+                        zoomOut();
+                        initialDistance = currentDistance;
+                    }
+                }
+            });
+            
+            imageViewer.addEventListener('touchend', function() {
+                initialDistance = null;
+            });
+        }
+    </script>
+</body>
+</html>

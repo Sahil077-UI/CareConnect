@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Clinical Insights | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/doctor_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/patient_ai_insights.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                        alt="Profile" onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>Dr. {{ session.doctor_name }}</h4>
+                    <p class="doctor-id">ID: DOC{{ "%05d"|format(session.doctor_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>Available</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">PROFILE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.manage_qualifications') }}">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>Qualifications</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.edit_profile') }}">
+                                <i class="fas fa-edit"></i>
+                                <span>Edit Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.change_password') }}">
+                                <i class="fas fa-key"></i>
+                                <span>Change Password</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SCHEDULE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.appointment_calendar') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.calendar_day_view', date_str=now.strftime('%Y-%m-%d')) }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Today's Schedule</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('doctor.doctor_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search patients, notes...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge">3</span>
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-md" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">Dr. {{ session.doctor_name.split()[0] }}</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('doctor.doctor_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <a href="{{ url_for('doctor.patient_history', patient_id=patient_id) }}">Patient History</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>AI Clinical Insights</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>AI Clinical Insights</h1>
+                        <p>Powered by advanced medical AI for note analysis</p>
+                    </div>
+                    <div class="header-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                </div>
+
+                <!-- Patient Info Card -->
+                <div class="patient-info-card">
+                    <div class="patient-avatar-large">
+                        {{ patient.name[0] if patient.name else 'P' }}
+                    </div>
+                    <div class="patient-details">
+                        <h2>{{ patient.name }}</h2>
+                        <div class="patient-meta">
+                            <span><i class="fas fa-id-card"></i> ID: PAT{{ "%05d"|format(patient.id) }}</span>
+                            <span><i class="fas fa-phone"></i> {{ patient.phone }}</span>
+                            <span><i class="fas fa-venus-mars"></i> {{ patient.gender or 'N/A' }}</span>
+                            {% if patient.age %}
+                            <span><i class="fas fa-calendar-alt"></i> {{ patient.age }} years</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="patient-actions">
+                        <a href="{{ url_for('doctor.patient_history', patient_id=patient_id) }}" class="btn-outline">
+                            <i class="fas fa-history"></i> Full History
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Main Card -->
+                <div class="insights-container">
+                    <!-- Note Section -->
+                    <div class="note-section">
+                        <div class="section-header">
+                            <h2><i class="fas fa-robot"></i> AI-Powered Clinical Note Analysis</h2>
+                            <span class="badge ai-badge">
+                                <i class="fas fa-microchip"></i> GPT-4 Powered
+                            </span>
+                        </div>
+                        
+                        <p class="section-description">
+                            Paste your clinical notes below and let AI extract medications, diagnoses, and tests automatically.
+                            The AI will identify medical entities and provide confidence scores for each detection.
+                        </p>
+                        
+                        <div class="note-input-wrapper">
+                            <textarea 
+                                id="clinicalNote" 
+                                placeholder="Paste clinical notes here... (e.g., Patient presents with cough and fever. Prescribed Amoxicillin 500mg for 7 days. Suspected bronchitis.)"
+                                rows="8"
+                            ></textarea>
+                            <div class="input-footer">
+                                <span class="char-count" id="charCount">0 characters</span>
+                                <span class="note-hint">
+                                    <i class="fas fa-info-circle"></i> Minimum 10 characters required
+                                </span>
+                            </div>
+                        </div>
+
+                        <button class="btn-analyze" onclick="analyzeNote()" id="analyzeBtn">
+                            <i class="fas fa-microscope"></i>
+                            <span>Analyze with AI</span>
+                            <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loading" class="loading-state">
+                        <div class="spinner"></div>
+                        <h3>Analyzing Clinical Notes</h3>
+                        <p>Our AI is processing your notes and extracting medical entities. This may take a few seconds...</p>
+                        <div class="loading-steps">
+                            <div class="step">
+                                <i class="fas fa-pills"></i>
+                                <span>Identifying medications</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-stethoscope"></i>
+                                <span>Detecting diagnoses</span>
+                            </div>
+                            <div class="step">
+                                <i class="fas fa-flask"></i>
+                                <span>Finding lab tests</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Results Section -->
+                    <div id="results" class="results-section">
+                        <!-- Results will be dynamically inserted here -->
+                    </div>
+
+                    <!-- Empty State (shown initially) -->
+                    <div id="emptyState" class="empty-state">
+                        <div class="empty-state-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <h3>Ready to Analyze</h3>
+                        <p>Paste your clinical notes above and click "Analyze with AI" to extract medical entities.</p>
+                        <div class="example-notes">
+                            <h4>Example notes that work well:</h4>
+                            <ul>
+                                <li><i class="fas fa-check-circle"></i> "Patient diagnosed with Type 2 Diabetes, prescribed Metformin 500mg twice daily"</li>
+                                <li><i class="fas fa-check-circle"></i> "Chest X-ray shows pneumonia. Started on Amoxicillin 875mg and recommended complete blood count"</li>
+                                <li><i class="fas fa-check-circle"></i> "Follow-up for hypertension. BP 130/85, continuing Lisinopril 10mg"</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Hidden Inputs for Patient Data -->
+    <input type="hidden" id="patientId" value="{{ patient_id }}">
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/doctor/doctor_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/doctor/patient_ai_insights.js') }}"></script>
+</body>
+</html>

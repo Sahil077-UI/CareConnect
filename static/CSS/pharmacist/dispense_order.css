@@ -1,0 +1,738 @@
+/* ===== DISPENSE ORDER SPECIFIC STYLES ===== */
+
+/* Dispense Header */
+.dispense-header {
+    background: linear-gradient(135deg, var(--success) 0%, #1B5E20 100%);
+    border-radius: var(--radius-lg);
+    padding: 24px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    box-shadow: var(--shadow-lg);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-icon {
+    width: 60px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    backdrop-filter: blur(4px);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+}
+
+.header-title h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.header-title p {
+    opacity: 0.9;
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+.btn-back {
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(4px);
+}
+
+.btn-back:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Order Summary Banner */
+.order-summary-banner {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 30px;
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--success);
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.summary-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 0 16px;
+    border-right: 1px solid var(--border-color);
+}
+
+.summary-item:last-child {
+    border-right: none;
+}
+
+.summary-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+}
+
+.summary-icon.patient {
+    background: rgba(25, 118, 210, 0.15);
+    color: var(--primary);
+}
+
+.summary-icon.order-type {
+    background: rgba(255, 152, 0, 0.15);
+    color: var(--warning);
+}
+
+.summary-icon.status {
+    background: rgba(46, 125, 50, 0.15);
+    color: var(--success);
+}
+
+.summary-icon.progress {
+    background: rgba(156, 39, 176, 0.15);
+    color: #9C27B0;
+}
+
+.summary-details {
+    flex: 1;
+}
+
+.summary-label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 2px;
+}
+
+.summary-value {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 2px;
+}
+
+.summary-sub {
+    font-size: 0.75rem;
+    color: var(--text-light);
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.status-badge.status-pending {
+    background: rgba(255, 152, 0, 0.15);
+    color: var(--warning);
+}
+
+.status-badge.status-partially_dispensed {
+    background: rgba(25, 118, 210, 0.15);
+    color: var(--primary);
+}
+
+.status-badge.status-dispensed {
+    background: rgba(46, 125, 50, 0.15);
+    color: var(--success);
+}
+
+.urgency-badge {
+    font-size: 0.7rem;
+    color: var(--text-light);
+}
+
+.progress-mini {
+    width: 100%;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.progress-mini-bar {
+    height: 100%;
+    background: var(--success);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+}
+
+/* Section Headers */
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--success);
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-title i {
+    font-size: 1.2rem;
+    color: var(--success);
+    background: rgba(46, 125, 50, 0.15);
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.section-title h2 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.section-badge {
+    background: var(--success);
+    color: white;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+/* Medicines Grid */
+.medicines-section {
+    margin-bottom: 24px;
+}
+
+.medicines-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Medicine Dispense Card */
+.medicine-dispense-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: var(--shadow-sm);
+}
+
+.medicine-dispense-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.medicine-dispense-card.partial {
+    border-left: 4px solid var(--warning);
+}
+
+.medicine-dispense-card .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: #F8FAFD;
+    border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.medicine-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.medicine-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(46, 125, 50, 0.15);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--success);
+    font-size: 1.2rem;
+}
+
+.medicine-title h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.medicine-instruction {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    background: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.quantity-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.quantity-badges .badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.badge.ordered {
+    background: rgba(25, 118, 210, 0.15);
+    color: var(--primary);
+}
+
+.badge.dispensed {
+    background: rgba(108, 117, 125, 0.15);
+    color: var(--text-secondary);
+}
+
+.badge.remaining {
+    background: rgba(46, 125, 50, 0.15);
+    color: var(--success);
+}
+
+.medicine-dispense-card .card-body {
+    padding: 20px;
+}
+
+/* Dispense Controls */
+.dispense-controls {
+    display: grid;
+    grid-template-columns: 2fr 3fr 2fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.control-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.control-label i {
+    color: var(--success);
+}
+
+/* Quantity Input Group */
+.quantity-input-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qty-btn {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-color);
+    background: white;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.qty-btn:hover {
+    background: var(--success);
+    border-color: var(--success);
+    color: white;
+}
+
+.quantity-input {
+    width: 80px;
+    text-align: center;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.quantity-input:focus {
+    border-color: var(--success);
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+    outline: none;
+}
+
+/* Batch Select */
+.batch-select {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+    background: white;
+    cursor: pointer;
+}
+
+.batch-select:focus {
+    border-color: var(--success);
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+    outline: none;
+}
+
+.batch-select option:disabled {
+    color: var(--text-light);
+    background: #F8FAFD;
+}
+
+/* Stock Indicator */
+.stock-indicator-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.stock-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #F8FAFD;
+    border-radius: 8px;
+}
+
+.stock-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.stock-dot.stock-good {
+    background: var(--success);
+    box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.2);
+}
+
+.stock-dot.stock-low {
+    background: var(--warning);
+    box-shadow: 0 0 0 2px rgba(255, 152, 0, 0.2);
+}
+
+.stock-dot.stock-out {
+    background: var(--danger);
+    box-shadow: 0 0 0 2px rgba(244, 67, 54, 0.2);
+}
+
+.stock-text {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.stock-text strong {
+    color: var(--text-primary);
+}
+
+.stock-warning {
+    background: rgba(244, 67, 54, 0.1);
+    color: var(--danger);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-left: 3px solid var(--danger);
+}
+
+.stock-warning i {
+    font-size: 0.8rem;
+}
+
+/* Notes Section */
+.notes-section {
+    margin-bottom: 24px;
+}
+
+.notes-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+}
+
+.notes-textarea {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    resize: vertical;
+    min-height: 100px;
+}
+
+.notes-textarea:focus {
+    border-color: var(--success);
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.1);
+    outline: none;
+}
+
+.notes-textarea::placeholder {
+    color: var(--text-light);
+}
+
+/* Form Actions */
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 2px solid var(--border-color);
+    position: sticky;
+    bottom: 20px;
+    background: white;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    z-index: 100;
+}
+
+.btn-cancel, .btn-confirm {
+    padding: 14px 32px;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 500;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-cancel {
+    background: #F8FAFD;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+}
+
+.btn-cancel:hover {
+    background: #EEF2F6;
+    color: var(--danger);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-confirm {
+    background: var(--success);
+    color: white;
+    box-shadow: var(--shadow-sm);
+}
+
+.btn-confirm:hover {
+    background: #1B5E20;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Order Completed Card */
+.order-completed-card {
+    background: white;
+    border-radius: var(--radius-lg);
+    padding: 60px 40px;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border-color);
+}
+
+.completed-icon {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 24px;
+    background: rgba(46, 125, 50, 0.1);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    color: var(--success);
+}
+
+.order-completed-card h2 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+}
+
+.order-completed-card p {
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    font-size: 1rem;
+}
+
+.btn-view-order {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 28px;
+    background: var(--primary);
+    color: white;
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-view-order:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+/* Responsive Design */
+@media (max-width: 1200px) {
+    .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .summary-item:nth-child(2) {
+        border-right: none;
+    }
+    
+    .dispense-controls {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
+
+@media (max-width: 992px) {
+    .dispense-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 16px;
+    }
+    
+    .header-left {
+        flex-direction: column;
+    }
+    
+    .medicine-dispense-card .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .quantity-badges {
+        width: 100%;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .btn-cancel, .btn-confirm {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 768px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .summary-item {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 16px;
+    }
+    
+    .summary-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    
+    .quantity-input-group {
+        justify-content: center;
+    }
+    
+    .stock-indicator-wrapper {
+        align-items: center;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-title h1 {
+        font-size: 1.4rem;
+    }
+    
+    .medicine-info {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .medicine-title h3 {
+        text-align: center;
+    }
+    
+    .quantity-badges {
+        flex-direction: column;
+    }
+    
+    .quantity-badges .badge {
+        width: 100%;
+        text-align: center;
+    }
+}

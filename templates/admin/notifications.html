@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/notifications.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                            </a>
+                        </li>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="active">
+                            <a href="{{ url_for('admin.view_notifications') }}">
+                                <i class="fas fa-bell"></i>
+                                <span>Notifications</span>
+                                {% if notifications|selectattr('is_read', 'equalto', false)|list|length > 0 %}
+                                <span class="nav-badge danger">{{ notifications|selectattr('is_read', 'equalto', false)|list|length }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if notifications|selectattr('is_read', 'equalto', false)|list|length > 0 %}
+                    <span class="notification-count">{{ notifications|selectattr('is_read', 'equalto', false)|list|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search notifications...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if notifications|selectattr('is_read', 'equalto', false)|list|length > 0 %}
+                        <span class="notification-badge">{{ notifications|selectattr('is_read', 'equalto', false)|list|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin' }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Notifications</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-bell"></i> Notifications</h1>
+                        <p>View and manage system notifications</p>
+                    </div>
+                    <div>
+                        {% if can_send %}
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#sendNotificationModal">
+                            <i class="fas fa-paper-plane"></i> Send Notification
+                        </button>
+                        {% endif %}
+                        <button class="btn btn-outline-secondary" onclick="markAllAsRead()">
+                            <i class="fas fa-check-double"></i> Mark All Read
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notification Stats -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Notifications</span>
+                            <span class="stat-value">{{ notifications|length }}</span>
+                            <span class="stat-trend">All time</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon unread">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Unread</span>
+                            <span class="stat-value">{{ notifications|selectattr('is_read', 'equalto', false)|list|length }}</span>
+                            <span class="stat-trend warning">Need attention</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon read">
+                            <i class="fas fa-envelope-open"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Read</span>
+                            <span class="stat-value">{{ notifications|selectattr('is_read', 'equalto', true)|list|length }}</span>
+                            <span class="stat-trend positive">Processed</span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon urgent">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Urgent</span>
+                            <span class="stat-value">{{ notifications|selectattr('priority', 'equalto', 'Urgent')|list|length }}</span>
+                            <span class="stat-trend negative">High priority</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Tabs -->
+                <div class="filter-tabs">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary active" onclick="filterNotifications('all')">All</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="filterNotifications('unread')">Unread</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="filterNotifications('read')">Read</button>
+                        <button type="button" class="btn btn-outline-primary" onclick="filterNotifications('urgent')">Urgent</button>
+                    </div>
+                </div>
+
+                <!-- Notifications List -->
+                <div class="notifications-container">
+                    {% if notifications %}
+                        {% for notification in notifications %}
+                        <div class="notification-card {% if not notification.is_read %}unread{% endif %} priority-{{ notification.priority|lower }}" data-id="{{ notification.id }}" data-read="{{ notification.is_read }}">
+                            <div class="notification-icon priority-{{ notification.priority|lower }}">
+                                <i class="fas fa-{% if notification.notification_type == 'Alert' %}exclamation-triangle{% elif notification.notification_type == 'Reminder' %}clock{% elif notification.notification_type == 'Update' %}sync{% else %}bell{% endif %}"></i>
+                            </div>
+                            
+                            <div class="notification-content">
+                                <div class="notification-header">
+                                    <h6>{{ notification.title }}</h6>
+                                    <span class="notification-time">{{ notification.created_at.strftime('%d %b %Y, %I:%M %p') if notification.created_at else 'N/A' }}</span>
+                                </div>
+                                
+                                <p class="notification-message">{{ notification.message }}</p>
+                                
+                                <div class="notification-footer">
+                                    <span class="notification-type">{{ notification.notification_type }}</span>
+                                    <span class="notification-priority priority-{{ notification.priority|lower }}">{{ notification.priority }}</span>
+                                    {% if not notification.is_read %}
+                                    <button class="btn btn-sm btn-outline-primary mark-read-btn" onclick="markAsRead({{ notification.id }})">
+                                        <i class="fas fa-check"></i> Mark as Read
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if notification.expires_at %}
+                            <div class="notification-expiry" title="Expires: {{ notification.expires_at.strftime('%d %b %Y') }}">
+                                <i class="fas fa-hourglass-half"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-bell-slash"></i>
+                            <h5>No Notifications</h5>
+                            <p class="text-muted">You're all caught up! No new notifications at the moment.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Send Notification Modal -->
+    <div class="modal fade" id="sendNotificationModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-paper-plane"></i> Send Notification</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="sendNotificationForm" action="{{ url_for('admin.send_notification') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Title <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="title" required placeholder="Notification title">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Notification Type</label>
+                                <select class="form-select" name="type">
+                                    <option value="Info">Info</option>
+                                    <option value="Alert">Alert</option>
+                                    <option value="Reminder">Reminder</option>
+                                    <option value="Update">Update</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Message <span class="text-danger">*</span></label>
+                                <textarea class="form-control" name="message" rows="3" required placeholder="Notification message..."></textarea>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Target User Type</label>
+                                <select class="form-select" name="target_user_type">
+                                    <option value="All">All Users</option>
+                                    <option value="Patient">Patients</option>
+                                    <option value="Doctor">Doctors</option>
+                                    <option value="Pharmacist">Pharmacists</option>
+                                    <option value="Admin">Admins</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Priority</label>
+                                <select class="form-select" name="priority">
+                                    <option value="Low">Low</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="High">High</option>
+                                    <option value="Urgent">Urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Expires In (hours)</label>
+                                <input type="number" class="form-control" name="expires_in" value="24" min="0">
+                                <small class="text-muted">Set 0 for no expiry</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Send Notification</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var canSend = {{ 'true' if can_send else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/notifications.js') }}"></script>
+</body>
+</html>

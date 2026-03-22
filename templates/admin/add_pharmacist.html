@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Pharmacist - CareConnect Hospital</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background: #f8f9fc;
+            font-family: 'Inter', sans-serif;
+        }
+        .form-container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            padding: 30px;
+        }
+        .form-header {
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .form-header h2 {
+            color: #6A1B9A;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background: #6A1B9A;
+            border: none;
+            padding: 12px 30px;
+            font-weight: 500;
+        }
+        .btn-primary:hover {
+            background: #4A0072;
+        }
+        .required-field::after {
+            content: "*";
+            color: red;
+            margin-left: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="form-container">
+            <div class="form-header d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-pills me-2"></i>Add New Pharmacist</h2>
+                <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('admin.quick_add_pharmacist') }}">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label required-field">Full Name</label>
+                        <input type="text" name="name" class="form-control" required placeholder="Jane Smith">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label required-field">Email</label>
+                        <input type="email" name="email" class="form-control" required placeholder="pharmacist@hospital.com">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label required-field">Phone</label>
+                        <input type="tel" name="phone" class="form-control" required placeholder="+91 9876543210">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label required-field">License Number</label>
+                        <input type="text" name="license_number" class="form-control" required placeholder="PHAR-2024-001">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label required-field">Password</label>
+                        <input type="password" name="password" class="form-control" required minlength="6">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Shift</label>
+                        <select name="shift" class="form-select">
+                            <option value="Morning">Morning (6AM - 2PM)</option>
+                            <option value="Afternoon">Afternoon (2PM - 10PM)</option>
+                            <option value="Night">Night (10PM - 6AM)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Qualification</label>
+                        <select name="qualification" class="form-select">
+                            <option value="B.Pharm">B.Pharm</option>
+                            <option value="M.Pharm">M.Pharm</option>
+                            <option value="Pharm.D">Pharm.D</option>
+                            <option value="D.Pharm">D.Pharm</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Experience (Years)</label>
+                        <input type="number" name="experience_years" class="form-control" value="0" min="0">
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3 mt-4">
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-save me-2"></i>Add Pharmacist
+                    </button>
+                    <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}" class="btn btn-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

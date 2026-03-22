@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointment Management | CareConnect Hospital</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS (for modals) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/doctor_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/doctor/appointments.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-stethoscope"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if session.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                        alt="Profile" onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if session.profile_image %}style="display: none;"{% endif %}>
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>Dr. {{ session.doctor_name }}</h4>
+                    <p class="doctor-id">ID: DOC{{ "%05d"|format(session.doctor_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>Available</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('doctor.doctor_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">PROFILE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_profile') }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.manage_qualifications') }}">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>Qualifications</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.edit_profile') }}">
+                                <i class="fas fa-edit"></i>
+                                <span>Edit Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.change_password') }}">
+                                <i class="fas fa-key"></i>
+                                <span>Change Password</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.doctor_settings') }}">
+                                <i class="fas fa-sliders-h"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SCHEDULE</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('doctor.appointment_calendar') }}">
+                                <i class="fas fa-calendar-alt"></i>
+                                <span>Calendar</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('doctor.calendar_day_view', date_str=now.strftime('%Y-%m-%d')) }}">
+                                <i class="fas fa-calendar-day"></i>
+                                <span>Today's Schedule</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('doctor.doctor_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="patientSearch" placeholder="Search patients by name or ID...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        <span class="notification-badge">3</span>
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if session.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/doctors/' + session.doctor_id|string + '/' + session.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-md" {% if session.profile_image %}style="display: none;"{% endif %}></i>
+                            </div>
+                            <span class="user-name">Dr. {{ session.doctor_name.split()[0] }}</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('doctor.doctor_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Appointment Management</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Appointment Management</h1>
+                        <p>View and manage all patient appointments</p>
+                    </div>
+                    <div class="header-actions">
+                        <a href="{{ url_for('doctor.appointment_calendar') }}" class="btn-outline">
+                            <i class="fas fa-calendar-alt"></i> Calendar View
+                        </a>
+                        <a href="{{ url_for('doctor.doctor_dashboard') }}" class="btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Statistics Cards -->
+                {% if stats and stats.overall %}
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.total_appointments or 0 }}</span>
+                            <span class="stat-label">Total Appointments</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.pending or 0 }}</span>
+                            <span class="stat-label">Pending</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon approved">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.approved or 0 }}</span>
+                            <span class="stat-label">Approved</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon completed">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.completed or 0 }}</span>
+                            <span class="stat-label">Completed</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon cancelled">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.cancelled or 0 }}</span>
+                            <span class="stat-label">Cancelled</span>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon today">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">{{ stats.overall.today or 0 }}</span>
+                            <span class="stat-label">Today</span>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Quick Actions -->
+                <div class="quick-actions-grid">
+                    <a href="{{ url_for('doctor.doctor_appointments') }}?date_filter=today" class="quick-action-card">
+                        <i class="fas fa-sun"></i>
+                        <span>Today's Appointments</span>
+                    </a>
+                    <a href="{{ url_for('doctor.doctor_appointments') }}?date_filter=tomorrow" class="quick-action-card">
+                        <i class="fas fa-calendar-plus"></i>
+                        <span>Tomorrow's Appointments</span>
+                    </a>
+                    <a href="{{ url_for('doctor.doctor_appointments') }}?status=Pending" class="quick-action-card">
+                        <i class="fas fa-clock"></i>
+                        <span>Pending Actions</span>
+                    </a>
+                    <a href="{{ url_for('doctor.doctor_appointments') }}?date_filter=past&status=Completed" class="quick-action-card">
+                        <i class="fas fa-history"></i>
+                        <span>Past Consultations</span>
+                    </a>
+                </div>
+
+                <!-- Filter Section -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Appointments</h3>
+                    </div>
+                    
+                    <form method="GET" action="{{ url_for('doctor.doctor_appointments') }}" class="filter-form">
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label>Date Range</label>
+                                <select name="date_filter" class="filter-select">
+                                    <option value="upcoming" {% if date_filter == 'upcoming' %}selected{% endif %}>All Upcoming</option>
+                                    <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Today Only</option>
+                                    <option value="tomorrow" {% if date_filter == 'tomorrow' %}selected{% endif %}>Tomorrow Only</option>
+                                    <option value="week" {% if date_filter == 'week' %}selected{% endif %}>Next 7 Days</option>
+                                    <option value="past" {% if date_filter == 'past' %}selected{% endif %}>Past Appointments</option>
+                                    <option value="all" {% if date_filter == 'all' %}selected{% endif %}>All Dates</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>Status</label>
+                                <select name="status" class="filter-select">
+                                    <option value="All" {% if status_filter == 'All' %}selected{% endif %}>All Status</option>
+                                    <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                                    <option value="Approved" {% if status_filter == 'Approved' %}selected{% endif %}>Approved</option>
+                                    <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                                    <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                    <option value="Rejected" {% if status_filter == 'Rejected' %}selected{% endif %}>Rejected</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>Custom Date</label>
+                                <input type="date" name="custom_date" value="{{ request.args.get('custom_date', '') }}" class="filter-input">
+                            </div>
+                            
+                            <div class="filter-actions">
+                                <button type="submit" class="btn-primary">
+                                    <i class="fas fa-search"></i> Apply Filters
+                                </button>
+                                <a href="{{ url_for('doctor.doctor_appointments') }}" class="btn-secondary">
+                                    <i class="fas fa-redo"></i> Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Appointments Table -->
+                <div class="appointments-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-list"></i> Appointments List</h3>
+                        <span class="appointment-count">{{ appointments|length }} appointments found</span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="appointments-table">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Date & Time</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Contact</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if appointments %}
+                                    {% for a in appointments %}
+                                    <tr class="appointment-row" data-status="{{ a.status|lower }}">
+                                        <td>
+                                            <div class="patient-cell">
+                                                <div class="patient-avatar">
+                                                    {{ a.patient_name[0] if a.patient_name else 'P' }}
+                                                </div>
+                                                <div class="patient-info">
+                                                    <h4>{{ a.patient_name }}</h4>
+                                                    <p>
+                                                        {% if a.patient_age %}
+                                                            {{ a.patient_age }} yrs • {{ a.patient_gender or 'Not specified' }}
+                                                        {% else %}
+                                                            Age not specified
+                                                        {% endif %}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="datetime-cell">
+                                                <span class="date">{{ a.appointment_date }}</span>
+                                                <span class="time">{{ a.appointment_time }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if a.appointment_type %}
+                                                <span class="appointment-type">{{ a.appointment_type }}</span>
+                                            {% else %}
+                                                <span class="not-specified">Not specified</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if a.status == 'Pending' %}
+                                                <span class="status-badge status-pending">
+                                                    <i class="fas fa-clock"></i> Pending
+                                                </span>
+                                            {% elif a.status == 'Approved' %}
+                                                <span class="status-badge status-approved">
+                                                    <i class="fas fa-check"></i> Approved
+                                                </span>
+                                            {% elif a.status == 'Completed' %}
+                                                <span class="status-badge status-completed">
+                                                    <i class="fas fa-check-double"></i> Completed
+                                                </span>
+                                            {% elif a.status == 'Cancelled' %}
+                                                <span class="status-badge status-cancelled">
+                                                    <i class="fas fa-times"></i> Cancelled
+                                                </span>
+                                            {% elif a.status == 'Rejected' %}
+                                                <span class="status-badge status-rejected">
+                                                    <i class="fas fa-ban"></i> Rejected
+                                                </span>
+                                            {% else %}
+                                                <span class="status-badge">{{ a.status }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="contact-info">
+                                                <span class="phone"><i class="fas fa-phone"></i> {{ a.patient_phone }}</span>
+                                                <span class="email"><i class="fas fa-envelope"></i> {{ a.patient_email }}</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <a href="{{ url_for('doctor.view_appointment', appointment_id=a.id) }}" 
+                                                   class="action-btn view-btn" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                
+                                                <div class="status-dropdown">
+                                                    <select class="status-select" data-appointment-id="{{ a.id }}" data-original="{{ a.status }}">
+                                                        <option value="Pending" {% if a.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                                        <option value="Approved" {% if a.status == 'Approved' %}selected{% endif %}>Approve</option>
+                                                        <option value="Completed" {% if a.status == 'Completed' %}selected{% endif %}>Complete</option>
+                                                        <option value="Rejected" {% if a.status == 'Rejected' %}selected{% endif %}>Reject</option>
+                                                        <option value="Cancelled" {% if a.status == 'Cancelled' %}selected{% endif %}>Cancel</option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <a href="{{ url_for('doctor.create_prescription_view', patient_id=a.patient_id) }}" 
+                                                   class="action-btn prescription-btn" title="Write Prescription">
+                                                    <i class="fas fa-prescription"></i>
+                                                </a>
+                                                
+                                                {% if a.meeting_link and a.appointment_type in ['Video', 'Phone'] %}
+                                                <a href="{{ a.meeting_link }}" target="_blank" class="action-btn video-btn" title="Join Call">
+                                                    <i class="fas fa-video"></i>
+                                                </a>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Hidden form for status update -->
+                                            <form method="POST" action="{{ url_for('doctor.update_appointment', appointment_id=a.id) }}" 
+                                                  id="status-form-{{ a.id }}" style="display: none;">
+                                                <input type="hidden" name="status" id="status-input-{{ a.id }}" value="{{ a.status }}">
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                {% else %}
+                                    <tr>
+                                        <td colspan="6">
+                                            <div class="empty-state">
+                                                <i class="fas fa-calendar-times"></i>
+                                                <h3>No Appointments Found</h3>
+                                                <p>No appointments match your current filters.</p>
+                                                <a href="{{ url_for('doctor.doctor_appointments') }}" class="btn-primary">
+                                                    <i class="fas fa-redo"></i> Reset Filters
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if appointments and appointments|length > 0 %}
+                    <div class="pagination">
+                        <button class="pagination-btn"><i class="fas fa-chevron-left"></i></button>
+                        <button class="pagination-btn active">1</button>
+                        <button class="pagination-btn">2</button>
+                        <button class="pagination-btn">3</button>
+                        <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
+                    </div>
+                    {% endif %}
+
+                    <!-- Table Footer -->
+                    <div class="table-footer">
+                        <div class="info-text">
+                            <i class="fas fa-info-circle"></i>
+                            Showing {{ appointments|length }} appointment(s)
+                        </div>
+                        <div class="export-actions">
+                            <button class="btn-outline" onclick="window.print()">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                            <button class="btn-outline" onclick="exportToCSV()">
+                                <i class="fas fa-file-export"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Patient Search Modal -->
+    <div class="modal fade" id="patientSearchModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Search Patient</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <input type="text" class="form-control" id="patientSearchInput" placeholder="Enter patient name or ID">
+                    </div>
+                    <div id="searchResults" class="search-results">
+                        <!-- Search results will appear here -->
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/doctor/doctor_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/doctor/appointments.js') }}"></script>
+</body>
+</html>

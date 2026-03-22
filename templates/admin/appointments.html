@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Appointments - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <!-- FullCalendar -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/appointments.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;" {% endif
+                        %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                                {% if stats and stats.total_patients %}
+                                <span class="nav-badge">{{ stats.total_patients }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                                {% if stats and stats.total_doctors %}
+                                <span class="nav-badge">{{ stats.total_doctors }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                                {% if stats and stats.total_pharmacists %}
+                                <span class="nav-badge">{{ stats.total_pharmacists }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% if is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                                {% if stats and stats.total_admins %}
+                                <span class="nav-badge">{{ stats.total_admins }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                                {% if stats and stats.pending_appointments %}
+                                <span class="nav-badge warning">{{ stats.pending_appointments }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                                {% if stats and stats.low_stock_items %}
+                                <span class="nav-badge danger">{{ stats.low_stock_items }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin() or has_permission('support', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('audit_logs', 'view') and is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('settings', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="globalSearch" placeholder="Search appointments, patients or doctors...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image
+                                    %}style="display: none;" {% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin'
+                                }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Manage Appointments</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-calendar-check"></i> Manage Appointments</h1>
+                        <p>View, schedule, and manage all appointments</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAppointmentModal">
+                            <i class="fas fa-plus"></i> Schedule Appointment
+                        </button>
+                        <button class="btn btn-outline-secondary" onclick="window.location.reload()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Appointments</span>
+                            <span class="stat-value">{{ stats.total if stats else 0 }}</span>
+                            <span class="stat-trend">All time</span>
+                        </div>
+                        <a href="#" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending</span>
+                            <span class="stat-value">{{ stats.pending if stats else 0 }}</span>
+                            <span class="stat-trend warning">Awaiting approval</span>
+                        </div>
+                        <a href="?status=Pending" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon approved">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Approved</span>
+                            <span class="stat-value">{{ stats.approved if stats else 0 }}</span>
+                            <span class="stat-trend positive">Confirmed</span>
+                        </div>
+                        <a href="?status=Approved" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon completed">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Completed</span>
+                            <span class="stat-value">{{ stats.completed if stats else 0 }}</span>
+                            <span class="stat-trend">Successful</span>
+                        </div>
+                        <a href="?status=Completed" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon cancelled">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Cancelled</span>
+                            <span class="stat-value">{{ stats.cancelled if stats else 0 }}</span>
+                            <span class="stat-trend negative">{{ "%.1f"|format((stats.cancelled/stats.total*100) if
+                                stats.total and stats.total > 0 else 0) }}% rate</span>
+                        </div>
+                        <a href="?status=Cancelled" class="stat-link">
+                            <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- View Toggle -->
+                <div class="view-toggle">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary active" id="listViewBtn">
+                            <i class="fas fa-list"></i> List View
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="calendarViewBtn">
+                            <i class="fas fa-calendar"></i> Calendar View
+                        </button>
+                    </div>
+                </div>
+
+                <!-- List View -->
+                <div class="table-container" id="listView">
+                    <h5><i class="fas fa-table"></i> Appointments List</h5>
+                    <table id="appointmentsTable" class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Patient</th>
+                                <th>Doctor</th>
+                                <th>Date & Time</th>
+                                <th>Type</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for appointment in appointments %}
+                            <tr data-id="{{ appointment.id }}">
+                                <td>#{{ appointment.id }}</td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if appointment.patient_avatar %}
+                                        <img src="{{ appointment.patient_avatar }}" class="patient-avatar-sm"
+                                            alt="{{ appointment.patient_name }}">
+                                        {% else %}
+                                        <div class="default-avatar-sm">{{ appointment.patient_name[:1] }}</div>
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">{{ appointment.patient_name }}</div>
+                                            <small class="text-muted">{{ appointment.patient_age or '?' }}y, {{
+                                                appointment.patient_gender or 'N/A' }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        {% if appointment.doctor_avatar %}
+                                        <img src="{{ appointment.doctor_avatar }}" class="doctor-avatar-sm"
+                                            alt="{{ appointment.doctor_name }}">
+                                        {% else %}
+                                        <div class="default-avatar-sm">{{ appointment.doctor_name[:1] }}</div>
+                                        {% endif %}
+                                        <div>
+                                            <div class="fw-bold">Dr. {{ appointment.doctor_name }}</div>
+                                            <small class="text-muted">{{ appointment.specialization or 'General'
+                                                }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="appointment-time">{{ appointment.appointment_time or 'N/A' }}</div>
+                                    <small class="text-muted">{{ appointment.appointment_date or 'N/A' }}</small>
+                                </td>
+                                <td>
+                                    <span class="appointment-type">{{ appointment.appointment_type or 'In-person'
+                                        }}</span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ appointment.status|lower }}">
+                                        {{ appointment.status }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-info" onclick="viewAppointment({{ appointment.id }})"
+                                            title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        {% if has_edit %}
+                                        <button class="btn btn-warning" onclick="editAppointment({{ appointment.id }})"
+                                            title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        {% endif %}
+                                        <div class="dropdown d-inline-block">
+                                            <button class="btn btn-outline-secondary" type="button"
+                                                data-bs-toggle="dropdown">
+                                                <i class="fas fa-chevron-down"></i>
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="#"
+                                                        onclick="updateStatus({{ appointment.id }}, 'Approved')">
+                                                        <i class="fas fa-check-circle text-success"></i> Approve
+                                                    </a></li>
+                                                <li><a class="dropdown-item" href="#"
+                                                        onclick="updateStatus({{ appointment.id }}, 'Completed')">
+                                                        <i class="fas fa-check-double text-primary"></i> Complete
+                                                    </a></li>
+                                                <li><a class="dropdown-item" href="#"
+                                                        onclick="updateStatus({{ appointment.id }}, 'Cancelled')">
+                                                        <i class="fas fa-times-circle text-danger"></i> Cancel
+                                                    </a></li>
+                                                <li><a class="dropdown-item" href="#"
+                                                        onclick="sendReminder({{ appointment.id }})">
+                                                        <i class="fas fa-bell text-info"></i> Send Reminder
+                                                    </a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-4">
+                                    <div class="empty-state">
+                                        <i class="fas fa-calendar-times"></i>
+                                        <h5>No Appointments Found</h5>
+                                        <p class="text-muted">Try adjusting your filters or schedule a new appointment
+                                        </p>
+                                        <button class="btn btn-primary" data-bs-toggle="modal"
+                                            data-bs-target="#addAppointmentModal">
+                                            <i class="fas fa-plus"></i> Schedule Appointment
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Calendar View -->
+                <div class="calendar-container" id="calendarView" style="display: none;">
+                    <div class="calendar-header">
+                        <h5><i class="fas fa-calendar-alt"></i> Appointment Calendar</h5>
+                    </div>
+                    <div id="calendar"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Appointment Modal -->
+    <div class="modal fade" id="addAppointmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-calendar-plus"></i> Schedule New Appointment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addAppointmentForm" action="{{ url_for('admin.create_appointment') }}" method="POST">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Patient <span class="text-danger">*</span></label>
+                                <select class="form-select" name="patient_id" required>
+                                    <option value="">Select Patient</option>
+                                    {% for patient in patients %}
+                                    <option value="{{ patient.id }}">{{ patient.name }} (ID: {{ patient.id }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Doctor <span class="text-danger">*</span></label>
+                                <select class="form-select" name="doctor_id" required>
+                                    <option value="">Select Doctor</option>
+                                    {% for doctor in doctors %}
+                                    <option value="{{ doctor.id }}">Dr. {{ doctor.name }} ({{ doctor.specialization }})
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Date <span class="text-danger">*</span></label>
+                                <input type="date" class="form-control" name="appointment_date" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Time <span class="text-danger">*</span></label>
+                                <input type="time" class="form-control" name="appointment_time" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Type <span class="text-danger">*</span></label>
+                                <select class="form-select" name="appointment_type" required>
+                                    <option value="In-person">In-person</option>
+                                    <option value="Video">Video Consultation</option>
+                                    <option value="Phone">Phone Consultation</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Duration <span class="text-danger">*</span></label>
+                                <select class="form-select" name="consultation_duration" required>
+                                    <option value="15">15 minutes</option>
+                                    <option value="30" selected>30 minutes</option>
+                                    <option value="45">45 minutes</option>
+                                    <option value="60">60 minutes</option>
+                                </select>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Reason / Symptoms</label>
+                                <textarea class="form-control" name="reason" rows="3"
+                                    placeholder="Describe the reason for appointment..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Schedule Appointment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Appointment Modal -->
+    <div class="modal fade" id="viewAppointmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-calendar-check"></i> Appointment Details</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="viewAppointmentContent">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Appointment Modal -->
+    <div class="modal fade" id="editAppointmentModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Appointment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="editAppointmentContent">
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reschedule Modal -->
+    <div class="modal fade" id="rescheduleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-calendar-alt"></i> Reschedule Appointment</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form id="rescheduleForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="appointment_id" id="reschedule_id">
+                        <div class="mb-3">
+                            <label class="form-label">New Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="new_date" id="reschedule_date" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">New Time <span class="text-danger">*</span></label>
+                            <input type="time" class="form-control" name="new_time" id="reschedule_time" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Reason for Rescheduling</label>
+                            <textarea class="form-control" name="reschedule_reason" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-info">Confirm Reschedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Reminder Modal -->
+    <div class="modal fade" id="reminderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-bell"></i> Send Reminder</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <form id="reminderForm">
+                    <div class="modal-body">
+                        <input type="hidden" name="appointment_id" id="reminder_id">
+                        <p>Send reminder for appointment <strong id="reminder_appointment">#</strong></p>
+                        <div class="mb-3">
+                            <label class="form-label">Reminder Type</label>
+                            <select class="form-select" name="reminder_type">
+                                <option value="sms">SMS</option>
+                                <option value="email">Email</option>
+                                <option value="both" selected>Both SMS & Email</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Reminder Message</label>
+                            <textarea class="form-control" name="reminder_message"
+                                rows="3">This is a reminder for your appointment scheduled at {time} on {date}. Please be on time.</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-success">Send Reminder</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+    <!-- Chart Data (if needed) -->
+    <script id="appointmentsData" type="application/json">{{ appointments|tojson|safe }}</script>
+    <span id="totalAppointments" style="display: none;">{{ stats.total if stats else 0 }}</span>
+    <span id="pendingAppointments" style="display: none;">{{ stats.pending if stats else 0 }}</span>
+    <span id="approvedAppointments" style="display: none;">{{ stats.approved if stats else 0 }}</span>
+    <span id="completedAppointments" style="display: none;">{{ stats.completed if stats else 0 }}</span>
+    <span id="cancelledAppointments" style="display: none;">{{ stats.cancelled if stats else 0 }}</span>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var hasEdit = {{ 'true' if has_edit else 'false' }};
+        var hasDelete = {{ 'true' if has_delete else 'false' }};
+        var hasCreate = {{ 'true' if has_create else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/appointments.js') }}"></script>
+</body>
+
+</html>

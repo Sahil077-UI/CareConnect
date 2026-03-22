@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Roles - CareConnect Admin</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- DataTables -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/manage_roles.css') }}">
+</head>
+
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    {% if admin and admin.profile_image %}
+                    <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}" alt="Profile"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                    {% endif %}
+                    <div class="default-avatar" {% if admin and admin.profile_image %}style="display: none;" {% endif
+                        %}>
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ admin.name if admin else 'Admin' }}</h4>
+                    <p class="admin-id">ID: AD{{ "%05d"|format(admin.id) if admin else '001' }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot online"></span>
+                    <span>Online</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <!-- MAIN MENU -->
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- USER MANAGEMENT -->
+                <div class="nav-section">
+                    <p class="nav-section-title">USER MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='patients') }}">
+                                <i class="fas fa-user-injured"></i>
+                                <span>Patients</span>
+                                {% if stats and stats.total_patients %}
+                                <span class="nav-badge">{{ stats.total_patients }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='doctors') }}">
+                                <i class="fas fa-user-md"></i>
+                                <span>Doctors</span>
+                                {% if stats and stats.total_doctors %}
+                                <span class="nav-badge">{{ stats.total_doctors }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_users', user_type='pharmacists') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Pharmacists</span>
+                                {% if stats and stats.total_pharmacists %}
+                                <span class="nav-badge">{{ stats.total_pharmacists }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li class="active">
+                            <a href="{{ url_for('admin.manage_admins') }}">
+                                <i class="fas fa-users-cog"></i>
+                                <span>Admins</span>
+                                {% if stats and stats.total_admins %}
+                                <span class="nav-badge">{{ stats.total_admins }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- OPERATIONS -->
+                <div class="nav-section">
+                    <p class="nav-section-title">OPERATIONS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('admin.manage_appointments') }}">
+                                <i class="fas fa-calendar-check"></i>
+                                <span>Appointments</span>
+                                {% if stats and stats.pending_appointments %}
+                                <span class="nav-badge warning">{{ stats.pending_appointments }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.view_inventory') }}">
+                                <i class="fas fa-warehouse"></i>
+                                <span>Inventory</span>
+                                {% if stats and stats.low_stock_items %}
+                                <span class="nav-badge danger">{{ stats.low_stock_items }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('admin.manage_bills') }}">
+                                <i class="fas fa-file-invoice-dollar"></i>
+                                <span>Billing</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- SYSTEM -->
+                <div class="nav-section">
+                    <p class="nav-section-title">SYSTEM</p>
+                    <ul>
+                        {% if is_super_admin() or has_permission('support', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.support_dashboard') }}">
+                                <i class="fas fa-headset"></i>
+                                <span>Support</span>
+                                <span class="nav-badge danger" id="supportNavBadge" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('audit_logs', 'view') and is_super_admin() %}
+                        <li>
+                            <a href="{{ url_for('admin.view_audit_logs') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Audit Logs</span>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% if has_permission('settings', 'view') %}
+                        <li>
+                            <a href="{{ url_for('admin.system_settings') }}">
+                                <i class="fas fa-cogs"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <i class="fas fa-circle status-active"></i>
+                    <span>System Online</span>
+                </div>
+                <a href="{{ url_for('admin.view_notifications') }}" class="notifications-link">
+                    <i class="fas fa-bell"></i>
+                    {% if system_alerts %}
+                    <span class="notification-count">{{ system_alerts|length }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin.admin_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchRoles" placeholder="Search roles...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% if system_alerts %}
+                        <span class="notification-badge">{{ system_alerts|length }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                {% if admin and admin.profile_image %}
+                                <img src="{{ url_for('static', filename='uploads/admins/' + admin.profile_image) }}"
+                                    alt=""
+                                    onerror="this.style.display='none'; this.parentElement.classList.add('default');">
+                                {% endif %}
+                                <i class="fas fa-user-shield" {% if admin and admin.profile_image
+                                    %}style="display: none;" {% endif %}></i>
+                            </div>
+                            <span class="user-name">{{ admin.name.split()[0] if admin and admin.name else 'Admin'
+                                }}</span>
+                        </button>
+                    </div>
+
+                    <div class="current-time">
+                        <i class="fas fa-clock"></i>
+                        <span id="currentDateTime"></span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('admin.admin_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Manage Roles</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div>
+                        <h1><i class="fas fa-shield-alt"></i> Manage Roles & Permissions</h1>
+                        <p>Configure access levels and permissions for admin roles</p>
+                    </div>
+                    <div>
+                        <button class="btn btn-primary" onclick="refreshData()">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <a href="{{ url_for('admin.manage_admins') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Admins
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-tags"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Roles</span>
+                            <span class="stat-value">{{ total_roles }}</span>
+                            <span class="stat-trend">All system & custom roles</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">System Roles</span>
+                            <span class="stat-value">{{ system_roles }}</span>
+                            <span class="stat-trend">Built-in roles</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-pencil-alt"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Custom Roles</span>
+                            <span class="stat-value">{{ custom_roles }}</span>
+                            <span class="stat-trend">User-defined roles</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-users-cog"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Admins Assigned</span>
+                            <span class="stat-value">{{ total_admins }}</span>
+                            <span class="stat-trend">Active admin accounts</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Roles Grid -->
+                <div class="roles-grid">
+                    {% for role in roles %}
+                    <div class="role-card" onclick="editRole({{ role.id }})">
+                        <div class="role-header">
+                            <div class="role-title">
+                                <div class="role-icon">
+                                    <i
+                                        class="fas fa-{% if role.is_system_role %}crown{% else %}user-tag{% endif %}"></i>
+                                </div>
+                                <h3>{{ role.role_name }}</h3>
+                            </div>
+                            {% if role.is_system_role %}
+                            <span class="role-badge">System</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="role-description">{{ role.description|truncate(60) if role.description else 'No
+                            description provided' }}</p>
+
+                        <div class="permissions-container">
+                            {% if role.permissions %}
+                            {% set ns = namespace(shown=0) %}
+                            {% for resource, actions in role.permissions.items() %}
+                            {% if resource != 'dashboard' %}
+                            {% for action, value in actions.items() %}
+                            {% if value and ns.shown < 5 %} {% set ns.shown=ns.shown + 1 %} <span
+                                class="permission-chip {{ action }}">
+                                <i
+                                    class="fas fa-{% if action == 'view' %}eye{% elif action == 'create' %}plus{% elif action == 'edit' %}edit{% elif action == 'delete' %}trash{% elif action == 'verify' %}check-circle{% elif action == 'export' %}download{% elif action == 'respond' %}reply{% elif action == 'manage' %}cog{% endif %}"></i>
+                                {{ action }}
+                                </span>
+                                {% endif %}
+                                {% endfor %}
+                                {% endif %}
+                                {% endfor %}
+                                {% if ns.shown == 0 %}
+                                <span class="permission-chip">No permissions</span>
+                                {% elif role.permission_count > 5 %}
+                                <span class="permission-chip more">+{{ role.permission_count - 5 }} more</span>
+                                {% endif %}
+                                {% else %}
+                                <span class="permission-chip">No permissions</span>
+                                {% endif %}
+                        </div>
+
+                        <div class="role-footer">
+                            <div class="role-stats">
+                                <span class="role-stat">
+                                    <i class="fas fa-shield-alt"></i>
+                                    {{ role.permission_count }} permissions
+                                </span>
+                                <span class="role-stat">
+                                    <i class="fas fa-users"></i>
+                                    {{ role.admin_count }} admins
+                                </span>
+                            </div>
+                            <div class="role-actions" onclick="event.stopPropagation();">
+                                <button class="role-action-btn" onclick="editRole({{ role.id }})" title="Edit Role">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                {% if not role.is_system_role %}
+                                <button class="role-action-btn delete" onclick="deleteRole({{ role.id }})"
+                                    title="Delete Role">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <!-- Add New Role Card -->
+                    <div class="add-role-card" onclick="createRole()">
+                        <div class="add-role-icon">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                        <div class="add-role-title">Create New Role</div>
+                        <div class="add-role-text">Add a custom role with specific permissions</div>
+                    </div>
+                </div>
+
+                <!-- Permissions Legend -->
+                <div class="legend-card">
+                    <h5><i class="fas fa-info-circle"></i> Permission Types</h5>
+                    <div class="legend-grid">
+                        <div><span class="permission-badge view"><i class="fas fa-eye"></i> view</span> - Can view
+                            records</div>
+                        <div><span class="permission-badge create"><i class="fas fa-plus"></i> create</span> - Can
+                            create new records</div>
+                        <div><span class="permission-badge edit"><i class="fas fa-edit"></i> edit</span> - Can edit
+                            existing records</div>
+                        <div><span class="permission-badge delete"><i class="fas fa-trash"></i> delete</span> - Can
+                            delete records</div>
+                        <div><span class="permission-badge verify"><i class="fas fa-check-circle"></i> verify</span> -
+                            Can verify (doctors)</div>
+                        <div><span class="permission-badge export"><i class="fas fa-download"></i> export</span> - Can
+                            export data</div>
+                        <div><span class="permission-badge respond"><i class="fas fa-reply"></i> respond</span> - Can
+                            respond to tickets</div>
+                        <div><span class="permission-badge manage"><i class="fas fa-cog"></i> manage</span> - Can manage
+                            resources</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Role Modal -->
+    <div class="modal fade" id="editRoleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Role Permissions</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editRoleForm" method="POST">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>Role: <span id="roleName"></span></h6>
+                            </div>
+                        </div>
+
+                        <div class="permissions-container">
+                            <!-- Dashboard Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-tachometer-alt"></i> Dashboard</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="dashboard"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox">
+                                        <input type="checkbox" name="dashboard_view"> View Dashboard
+                                    </label>
+                                    <label class="permission-checkbox">
+                                        <input type="checkbox" name="dashboard_manage"> Manage Dashboard
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Patients Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-user-injured"></i> Patients</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="patients">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="patients_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="patients_create">
+                                        Create</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="patients_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="patients_delete">
+                                        Delete</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="patients_export">
+                                        Export</label>
+                                </div>
+                            </div>
+
+                            <!-- Doctors Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-user-md"></i> Doctors</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="doctors">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="doctors_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="doctors_create">
+                                        Create</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="doctors_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="doctors_delete">
+                                        Delete</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="doctors_verify">
+                                        Verify</label>
+                                </div>
+                            </div>
+
+                            <!-- Pharmacists Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-prescription-bottle-alt"></i> Pharmacists</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="pharmacists"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="pharmacists_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="pharmacists_create">
+                                        Create</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="pharmacists_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="pharmacists_delete">
+                                        Delete</label>
+                                </div>
+                            </div>
+
+                            <!-- Appointments Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-calendar-check"></i> Appointments</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="appointments"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="appointments_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox"
+                                            name="appointments_create"> Create</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="appointments_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox"
+                                            name="appointments_delete"> Delete</label>
+                                    <label class="permission-checkbox"><input type="checkbox"
+                                            name="appointments_cancel"> Cancel</label>
+                                </div>
+                            </div>
+
+                            <!-- Inventory Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-pills"></i> Inventory</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="inventory"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="inventory_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="inventory_add">
+                                        Add</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="inventory_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="inventory_delete">
+                                        Delete</label>
+                                    <label class="permission-checkbox"><input type="checkbox"
+                                            name="inventory_manage_suppliers"> Manage Suppliers</label>
+                                </div>
+                            </div>
+
+                            <!-- Billing Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-file-invoice-dollar"></i> Billing</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="billing">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="billing_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="billing_create">
+                                        Create</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="billing_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="billing_delete">
+                                        Delete</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="billing_refund">
+                                        Refund</label>
+                                </div>
+                            </div>
+
+                            <!-- Reports Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-chart-bar"></i> Reports</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="reports">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="reports_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="reports_generate">
+                                        Generate</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="reports_export">
+                                        Export</label>
+                                </div>
+                            </div>
+
+                            <!-- Settings Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-cogs"></i> Settings</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="settings">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="settings_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="settings_edit">
+                                        Edit</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="settings_system">
+                                        System Config</label>
+                                </div>
+                            </div>
+
+                            <!-- Audit Logs Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-history"></i> Audit Logs</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="audit_logs"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="audit_logs_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="audit_logs_export">
+                                        Export</label>
+                                </div>
+                            </div>
+
+                            <!-- Notifications Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-bell"></i> Notifications</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all"
+                                                data-resource="notifications"> Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="notifications_view">
+                                        View</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="notifications_send">
+                                        Send</label>
+                                    <label class="permission-checkbox"><input type="checkbox"
+                                            name="notifications_manage"> Manage</label>
+                                </div>
+                            </div>
+
+                            <!-- Support Permissions -->
+                            <div class="resource-group">
+                                <div class="resource-title">
+                                    <span><i class="fas fa-headset"></i> Support</span>
+                                    <div>
+                                        <label class="permission-checkbox">
+                                            <input type="checkbox" class="resource-select-all" data-resource="support">
+                                            Select All
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="permission-grid">
+                                    <label class="permission-checkbox"><input type="checkbox" name="support_view"> View
+                                        Support Dashboard</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="support_respond">
+                                        Respond to Tickets</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="support_manage">
+                                        Manage Support (Assign/Resolve)</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="support_delete">
+                                        Delete Conversations</label>
+                                    <label class="permission-checkbox"><input type="checkbox" name="support_export">
+                                        Export Chat History</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="savePermissions()">Save Permissions</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Role Modal -->
+    <div class="modal fade" id="createRoleModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Create New Role</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="createRoleForm" method="POST" action="{{ url_for('admin.create_role') }}">
+                        <div class="mb-3">
+                            <label class="form-label">Role Name *</label>
+                            <input type="text" class="form-control" name="role_name" required
+                                placeholder="e.g., Department Manager">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"
+                                placeholder="Describe this role's purpose..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="createRoleForm" class="btn btn-primary">Create Role</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <!-- Pass data to JavaScript -->
+    <script>
+        var hasEdit = {{ 'true' if has_edit else 'false' }};
+        var hasDelete = {{ 'true' if has_delete else 'false' }};
+        var hasCreate = {{ 'true' if has_create else 'false' }};
+    </script>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/admin/manage_roles.js') }}"></script>
+</body>
+
+</html>

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bills Management | CareConnect Pharmacy</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/pharmacist_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pharmacist/bills.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Sidebar Overlay (Mobile) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-pills"></i>
+                    <span>CareConnect</span>
+                </div>
+                <button class="sidebar-close" id="sidebarClose">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="profile-card">
+                <div class="profile-avatar">
+                    <div class="default-avatar">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                </div>
+                <div class="profile-info">
+                    <h4>{{ session.pharmacist_name }}</h4>
+                    <p class="pharmacist-id">ID: PH{{ "%05d"|format(session.pharmacist_id) }}</p>
+                </div>
+                <div class="profile-status">
+                    <span class="status-dot available"></span>
+                    <span>On Duty</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">MAIN MENU</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">
+                                <i class="fas fa-home"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.order_management') }}">
+                                <i class="fas fa-clipboard-list"></i>
+                                <span>Order Management</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_inventory') }}">
+                                <i class="fas fa-pills"></i>
+                                <span>Inventory</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">ALERTS</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_low_stock_alerts') }}">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Low Stock Alerts</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_expiry_alerts') }}">
+                                <i class="fas fa-calendar-times"></i>
+                                <span>Expiry Alerts</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">MANAGEMENT</p>
+                    <ul>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_suppliers') }}">
+                                <i class="fas fa-truck"></i>
+                                <span>Suppliers</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.manage_purchase_orders') }}">
+                                <i class="fas fa-shopping-cart"></i>
+                                <span>Purchase Orders</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.view_medicine_batches') }}">
+                                <i class="fas fa-layer-group"></i>
+                                <span>Batch Management</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">BILLING</p>
+                    <ul>
+                        <li class="active">
+                            <a href="{{ url_for('pharmacist.view_bills') }}">
+                                <i class="fas fa-file-invoice"></i>
+                                <span>Bills & Invoices</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('pharmacist.inventory_history') }}">
+                                <i class="fas fa-history"></i>
+                                <span>Transaction History</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{{ url_for('pharmacist.pharmacist_logout') }}" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="main-header">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <div class="header-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search bills...">
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="fas fa-bell"></i>
+                        {% set pending_count = bills|selectattr('payment_status', 'equalto', 'Pending')|list|length %}
+                        {% if pending_count > 0 %}
+                        <span class="notification-badge">{{ pending_count }}</span>
+                        {% endif %}
+                    </button>
+
+                    <div class="user-menu" id="userMenu">
+                        <button class="user-menu-btn">
+                            <div class="user-avatar">
+                                <i class="fas fa-user-md"></i>
+                            </div>
+                            <span class="user-name">{{ session.pharmacist_name.split()[0] }}</span>
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="breadcrumb">
+                    <a href="{{ url_for('pharmacist.pharmacist_dashboard') }}">Dashboard</a>
+                    <i class="fas fa-chevron-right"></i>
+                    <span>Bills & Invoices</span>
+                </div>
+
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="header-content">
+                        <h1>Bills Management</h1>
+                        <p>View and manage all pharmacy bills and invoices</p>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Today's Bills</span>
+                            <span class="stat-value">{{ todays_sales.total_bills if todays_sales else 0 }}</span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-line"></i> Last 24 hours
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon paid">
+                            <i class="fas fa-rupee-sign"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Today's Revenue</span>
+                            <span class="stat-value">₹{{ "%.2f"|format(todays_sales.paid_amount if todays_sales else 0) }}</span>
+                            <span class="stat-trend success">
+                                <i class="fas fa-arrow-up"></i> +8% from yesterday
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Pending Payments</span>
+                            <span class="stat-value">₹{{ "%.2f"|format(todays_sales.pending_amount if todays_sales else 0) }}</span>
+                            <span class="stat-trend warning">
+                                <i class="fas fa-hourglass-half"></i> Awaiting payment
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon average">
+                            <i class="fas fa-calculator"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Average Bill Value</span>
+                            <span class="stat-value">
+                                {% if bills and bills|length > 0 %}
+                                    ₹{{ "%.2f"|format(bills|sum(attribute='final_amount') / bills|length) }}
+                                {% else %}
+                                    ₹0.00
+                                {% endif %}
+                            </span>
+                            <span class="stat-trend">
+                                <i class="fas fa-chart-bar"></i> Per transaction
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Card -->
+                <div class="filter-card">
+                    <div class="filter-header">
+                        <i class="fas fa-filter"></i>
+                        <h3>Filter Bills</h3>
+                    </div>
+                    
+                    <form method="GET" action="{{ url_for('pharmacist.view_bills') }}" class="filter-form">
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label>From Date</label>
+                                <input type="date" name="date_from" class="filter-input" value="{{ date_from }}">
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>To Date</label>
+                                <input type="date" name="date_to" class="filter-input" value="{{ date_to }}">
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label>Status</label>
+                                <select name="status" class="filter-select">
+                                    <option value="">All Status</option>
+                                    <option value="Paid" {% if status == 'Paid' %}selected{% endif %}>Paid</option>
+                                    <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>Pending</option>
+                                    <option value="Cancelled" {% if status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-actions">
+                                <button type="submit" class="btn-primary">
+                                    <i class="fas fa-search"></i> Apply
+                                </button>
+                                <a href="{{ url_for('pharmacist.view_bills') }}" class="btn-secondary">
+                                    <i class="fas fa-redo"></i> Reset
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bills Card -->
+                <div class="bills-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-list"></i> All Bills & Invoices</h3>
+                        <span class="badge">{{ bills|length }} total</span>
+                    </div>
+
+                    {% if bills %}
+                    <div class="table-responsive">
+                        <table class="bills-table">
+                            <thead>
+                                <tr>
+                                    <th>Bill Details</th>
+                                    <th>Patient</th>
+                                    <th>Items</th>
+                                    <th>Total Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for bill in bills %}
+                                <tr class="bill-row" data-status="{{ bill.payment_status|lower }}">
+                                    <td>
+                                        <div class="bill-info">
+                                            <span class="bill-number">{{ bill.bill_number }}</span>
+                                            <span class="bill-date">
+                                                <i class="far fa-calendar-alt"></i>
+                                                {{ bill.created_at.strftime('%d %b %Y, %I:%M %p') }}
+                                            </span>
+                                            <span class="bill-pharmacist">
+                                                <i class="fas fa-user-md"></i>
+                                                {{ bill.pharmacist_name }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="patient-info">
+                                            <span class="patient-name">{{ bill.patient_name }}</span>
+                                            {% if bill.patient_phone %}
+                                            <span class="patient-phone">
+                                                <i class="fas fa-phone"></i>
+                                                {{ bill.patient_phone }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="item-count">{{ bill.item_count }} items</span>
+                                    </td>
+                                    <td>
+                                        <div class="amount-info">
+                                            <span class="final-amount">₹{{ "%.2f"|format(bill.final_amount) }}</span>
+                                            <span class="payment-method">{{ bill.payment_method }}</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="status-badge status-{{ bill.payment_status|lower }}">
+                                            {{ bill.payment_status }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="{{ url_for('pharmacist.view_bill', bill_id=bill.id) }}" 
+                                               class="btn-icon view" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <a href="{{ url_for('pharmacist.print_bill_route', bill_id=bill.id) }}" 
+                                               target="_blank"
+                                               class="btn-icon print" title="Print Bill">
+                                                <i class="fas fa-print"></i>
+                                            </a>
+                                            {% if bill.payment_status == 'Pending' %}
+                                            <button class="btn-icon payment" 
+                                                    onclick="showPaymentModal({{ bill.id }})"
+                                                    title="Receive Payment">
+                                                <i class="fas fa-money-bill-wave"></i>
+                                            </button>
+                                            <button class="btn-icon cancel" 
+                                                    onclick="cancelBill({{ bill.id }})"
+                                                    title="Cancel Bill">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            {% endif %}
+                                            {% if bill.payment_status == 'Paid' %}
+                                            <button class="btn-icon email" 
+                                                    onclick="emailBill({{ bill.id }})"
+                                                    title="Email Bill">
+                                                <i class="fas fa-envelope"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Summary Footer -->
+                    <div class="summary-footer">
+                        <div class="summary-info">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Showing {{ bills|length }} bill(s) • Total Revenue: ₹{{ "%.2f"|format(bills|sum(attribute='final_amount')) }}</span>
+                        </div>
+                        <div class="summary-actions">
+                            <button class="btn-outline" onclick="exportBills()">
+                                <i class="fas fa-download"></i> Export
+                            </button>
+                            <button class="btn-outline" onclick="printBills()">
+                                <i class="fas fa-print"></i> Print Report
+                            </button>
+                        </div>
+                    </div>
+
+                    {% else %}
+                    <!-- Empty State -->
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <h3>No Bills Found</h3>
+                        <p>
+                            {% if date_from or date_to or status %}
+                            No bills match your filter criteria. Try adjusting your filters.
+                            {% else %}
+                            No bills have been generated yet. Create your first bill to get started.
+                            {% endif %}
+                        </p>
+                        <a href="{{ url_for('pharmacist.view_prescriptions') }}" class="btn-primary">
+                            <i class="fas fa-plus"></i> Generate First Bill
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Payment Modal -->
+    <div class="modal fade" id="paymentModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-money-bill-wave"></i> Receive Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="paymentModalContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                <div class="flash-message flash-{{ category }}">
+                    <i class="fas fa-{% if category == 'success' %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button type="button" class="flash-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- JavaScript -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/pharmacist_dashboard.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/pharmacist/bills.js') }}"></script>
+</body>
+</html>
