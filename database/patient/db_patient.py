@@ -5,7 +5,7 @@ def get_db_connection():
     return mysql.connector.connect(
         host="localhost",
         user="root",
-        password="Onedayiwill",
+        password="mysql123",
         port=3306,
         database="hospital_management_system"
     )

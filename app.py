@@ -6,9 +6,6 @@ from backend.admin import admin_bp
 from backend.support import support_bp
 from backend.symptom_checker import symptom_bp
 from datetime import timedelta
-from apscheduler.schedulers.background import BackgroundScheduler
-from database.admin.db_admin import generate_system_alerts
-import atexit
 import os
 
 def create_app():
@@ -23,22 +20,6 @@ def create_app():
     def utility_processor():
         from database.admin.db_admin import get_system_setting
         return dict(get_system_setting=get_system_setting)
-    
-    # Start scheduler only in main process (not in reloader)
-    if not app.debug or os.environ.get('WERKZEUG_RUN_MAIN') == 'true':
-        scheduler = BackgroundScheduler()
-        scheduler.add_job(
-            func=generate_system_alerts, 
-            trigger="interval", 
-            hours=6,
-            id='system_alerts',
-            replace_existing=True
-        )
-        scheduler.start()
-        print("✅ System alerts scheduler started - will run every 6 hours")
-
-        # Shut down the scheduler when exiting the app
-        atexit.register(lambda: scheduler.shutdown())
 
     # Register blueprints
     app.register_blueprint(patient_bp)
