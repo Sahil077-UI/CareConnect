@@ -10,7 +10,7 @@ import os
 
 def create_app():
     app = Flask(__name__)
-    app.secret_key = "super_secret_key_change_later"
+    app.secret_key = os.getenv("SECRET_KEY")
 
     @app.template_test('timedelta')
     def is_timedelta(value):
