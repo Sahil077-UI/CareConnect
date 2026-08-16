@@ -1,5 +1,3 @@
-CREATE DATABASE hospital_management_system;
-
 USE hospital_management_system;
 
 CREATE TABLE patients (
@@ -370,6 +368,7 @@ CREATE TABLE IF NOT EXISTS purchase_order_items (
 
 -- 7. Add trigger for automatic low stock alerts
 
+DELIMITER $$
 CREATE TRIGGER after_inventory_update
 AFTER UPDATE ON pharmacy_inventory
 FOR EACH ROW
@@ -422,6 +421,7 @@ BEGIN
         'New medicine added'
     );
 END$$
+DELIMITER ;
 
 CREATE TABLE IF NOT EXISTS pharmacy_bills (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -965,7 +965,7 @@ ADD COLUMN gender VARCHAR(10) NULL,
 ADD COLUMN address TEXT NULL,
 ADD COLUMN license_number VARCHAR(100) NULL,
 ADD COLUMN languages VARCHAR(255) DEFAULT 'English, Hindi',
-ADD COLUMN department VARCHAR(100) NULL;
+ADD COLUMN department VARCHAR(100) NULL,
 ADD COLUMN blood_group VARCHAR(5) NULL AFTER gender;
 
 ALTER TABLE prescriptions ADD COLUMN notes TEXT NULL;

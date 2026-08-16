@@ -1,15 +1,31 @@
 import mysql.connector
+import os
+import tempfile
+from dotenv import load_dotenv
 
+load_dotenv()
 
 def get_db_connection():
-    return mysql.connector.connect(
-        host="localhost",
-        user="root",
-        password="mysql123",
-        port=3306,
-        database="hospital_management_system"
-    )
+    ssl_ca = os.getenv("DB_SSL_CA")
 
+    if ssl_ca and "BEGIN CERTIFICATE" in ssl_ca:
+        ca_file = tempfile.NamedTemporaryFile(
+            mode="w",
+            suffix=".pem",
+            delete=False
+        )
+        ca_file.write(ssl_ca.replace("\\n", "\n"))
+        ca_file.close()
+        ssl_ca = ca_file.name
+
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST"),
+        user=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        database=os.getenv("DB_NAME"),
+        ssl_ca=ssl_ca
+    )
 
 def create_patient(name, email, phone, age, gender, address, hashed_password):
     db = get_db_connection()
